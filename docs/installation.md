@@ -510,6 +510,70 @@ This drops you into a shell inside the container with `#!bash KITEx`, `#!bash KI
 default (see [Section 2][get_dependencies]); install it yourself inside a running container with
 `#!bash pip install pybinding` if you need it.
 
+### 6.1 On Windows, step by step
+
+Docker is the supported route on Windows, and this section assumes you have never used Docker.
+You will not install a compiler, HDF5 or FFTW3: the image already contains them.
+
+**1. Install Docker Desktop.** Download it from [docker.com][docker_desktop] and run the installer.
+It will ask to enable WSL2 (Windows Subsystem for Linux) — accept; KITE's image is a Linux image and
+WSL2 is what runs it. Reboot if prompted, then start Docker Desktop and wait for its whale icon to
+report *Engine running*. Leave it running for everything below.
+
+**2. Get the source.** Either `#!bash git clone https://github.com/quantum-kite/kite-v2.git`, or
+download the ZIP from the repository page and extract it.
+
+**3. Open a terminal in that folder.** In File Explorer, right-click the `#!bash kite-v2` folder and
+choose *Open in Terminal* (PowerShell). Check you are in the right place — this must list a file
+called `#!bash Dockerfile`:
+
+``` powershell
+dir Dockerfile
+```
+
+**4. Build the image.** Once, and it takes roughly ten minutes the first time:
+
+``` powershell
+docker build -t kite .
+```
+
+The final step of the build runs an example and a `#!bash KITEx` calculation inside the image, so if
+this command finishes without error, KITE itself already works.
+
+**5. Start a container**, with the current folder shared into it so your files survive. The path
+syntax differs from Linux and macOS — PowerShell uses `#!powershell ${PWD}`, not `#!bash $(pwd)`:
+
+``` powershell
+docker run -it -v ${PWD}:/home/kite/work kite
+```
+
+If you use the older `#!bash cmd` prompt rather than PowerShell, it is `#!bash %cd%` instead.
+
+Your prompt changes to the container's. You are now in `#!bash /home/kite/work`, which **is** the
+Windows folder you started from: files you create here appear there, and survive after you exit.
+
+**6. Check it works.** Inside the container:
+
+``` bash
+python -c "import kite; print(kite.__file__)"
+KITEx --help
+```
+
+Then run a real calculation end to end, from the examples that ship with the source:
+
+``` bash
+cd /home/kite/work/examples
+python dos_graphene.py
+KITEx graphene_lattice-output.h5
+KITE-tools graphene_lattice-output.h5
+```
+
+That writes `#!bash dos.dat` next to the script — and because the folder is shared, you can open it
+in Windows with any plotting tool while the container is still running.
+
+Type `#!bash exit` to leave. Start again any time with the `#!bash docker run` line from step 5; you
+do not rebuild the image.
+
 [repository]: https://github.com/quantum-kite/kite-v2
 [eigen3]: https://eigen.tuxfamily.org/
 [cmake]: https://cmake.org/
@@ -533,6 +597,7 @@ default (see [Section 2][get_dependencies]); install it yourself inside a runnin
 [get_dependencies]: #2-get-dependencies
 [conda_section]: #conda_section
 [docker_section]: #6-using-docker
+[docker_desktop]: https://www.docker.com/products/docker-desktop/
 [homebrew_section]: #22-for-mac-os-x-users
 [macports_recipe]: #23-verified-macports-recipe
 [fftw3_common_issue]: #52-fftw3-not-found-or-only-some-precisions-found

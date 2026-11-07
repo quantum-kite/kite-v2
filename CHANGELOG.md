@@ -69,6 +69,12 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Documentation
 
+- The installation page now has a step-by-step Windows section written for someone who has
+  never used Docker: installing Docker Desktop with WSL2, building the image once, and
+  running a calculation end to end. The only Windows command the page previously gave was
+  `#!bash docker run -it -v $(pwd):...`, which is POSIX shell syntax and does not work in
+  PowerShell; it is `${PWD}` there, or `%cd%` in `cmd`.
+
 - `arpes` said its `k_vector` was given with respect to the reciprocal lattice vectors. It is
   the opposite: you give the path in Cartesian units and the results come back in the same
   units. The example page already said so; the API table and the Python docstring did not. The
