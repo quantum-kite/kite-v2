@@ -502,7 +502,7 @@ The KITE package for pre-processing is split up in various subclasses and contai
                 | `#!python num_disorder`:*`#!python int`*                    | Number of different disorder realisations.                                                                    |
 
     
-    :   !!! declaration-function "<span id="calculation-gaussian_wave_packet">*function*`#!python gaussian_wave_packet(num_points, num_moments, timestep, k_vector, spinor, width, mean_value, num_disorder=1, operators=None, probing_point=0)`</span>"
+    :   !!! declaration-function "<span id="calculation-gaussian_wave_packet">*function*`#!python gaussian_wave_packet(num_points, num_moments, timestep=None, k_vector=None, spinor=None, width=None, mean_value=None, num_disorder=1, operators=None, timestep_physical=None, probing_point=0)`</span>"
             
             
         :   Calculate the time evolution function of a wave packet.
@@ -513,7 +513,8 @@ The KITE package for pre-processing is split up in various subclasses and contai
                 |--------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------|
                 | `#!python num_points`:*`#!python int`*                             | Number of time points for the time evolution.                                                                   |
                 | `#!python num_moments`:*`#!python int`*                            | Number of polynomials in the Chebyshev expansion.                                                               |
-                | `#!python timestep`:*`#!python float`*                             | Timestep for calculation of time evolution.                                                                     |
+                | `#!python timestep`:*`#!python float`*                             | Timestep in rescaled units. Give this or `#!python timestep_physical`, not both.                                |
+| `#!python timestep_physical`:*`#!python float`*                    | Timestep in physical time ($\hbar=1$). Converted on export; the output file carries both values.                |
                 | `#!python k_vector`:*`#!python array_like`*                        | Different wave vectors, components corresponding to vectors b0 and b1.                                          |
                 | `#!python spinor`:*`#!python array_like`*                          | Spinors for each of the k vectors.                                                                              |
                 | `#!python width`:*`#!python float`*                                | Width of the gaussian.                                                                                          |

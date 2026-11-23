@@ -36,6 +36,16 @@ All notable changes to KITE are recorded here. The format follows
   not build the Gaussian wave-packet propagation, so the same source produced binaries
   with different capabilities depending on how it was compiled.
 
+### Added
+
+- `#!python Calculation.gaussian_wave_packet` accepts `timestep_physical` as an alternative
+  to `timestep`. The first is in physical time, the second in the rescaled units KITEx
+  propagates with; give exactly one. With `timestep_physical` the physical step is the one
+  you asked for whatever `spectrum_range` is — including when KITE estimates the bounds
+  itself, where the rescaled value could not have been computed in advance. The output file
+  carries both. A step that is zero, negative or not finite is now refused at export: the
+  whole chain used to accept one and run to completion on it.
+
 ### Changed
 
 - The three Weyl optical-conductivity examples (`weyl_lt.py`,

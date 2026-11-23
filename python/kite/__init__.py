@@ -802,8 +802,9 @@ class Calculation:
 
         self._arpes.append({'k_vector': k_vector, 'weight': weight, 'num_moments': num_moments, 'num_disorder': num_disorder})
 
-    def gaussian_wave_packet(self, num_points, num_moments, timestep, k_vector, spinor, width, mean_value,
-                             num_disorder=1, operators=None, **kwargs):
+    def gaussian_wave_packet(self, num_points, num_moments, timestep=None, k_vector=None, spinor=None,
+                             width=None, mean_value=None, num_disorder=1, operators=None,
+                             timestep_physical=None, **kwargs):
         """Calculate the time evolution function of a wave packet
 
         Parameters
@@ -812,8 +813,16 @@ class Calculation:
             Number of time points for the time evolution.
         num_moments : int
             Number of polynomials in the Chebyshev expansion.
-        timestep : float
-            Timestep for calculation of time evolution.
+        timestep : float, optional
+            Timestep in rescaled time, the argument the Bessel expansion propagates
+            with. Give either this or `timestep_physical`, not both.
+        timestep_physical : float, optional
+            Timestep in physical time instead of rescaled time -- inverse energy with
+            hbar = 1, the same units as the `t` column that KITE-tools --WavePacket
+            writes. It is converted on export as
+            `timestep = timestep_physical * EnergyScale`, so the physical step is the
+            one asked for whatever `spectrum_range` is, including when KITE estimates
+            the bounds itself. Both values are stored in the output file.
         k_vector : np.array
             Different wave vectors, components corresponding to vectors b0 and b1.
         spinor : np.array
@@ -845,9 +854,47 @@ class Calculation:
                     "gaussian_wave_packet: operator label '{}' was never registered via "
                     "add_orbital_coupling.".format(label))
 
+        missing = [name for name, value in (('k_vector', k_vector), ('spinor', spinor),
+                                            ('width', width), ('mean_value', mean_value))
+                   if value is None]
+        if missing:
+            raise ValueError(
+                "gaussian_wave_packet: missing required argument(s): {}.".format(
+                    ", ".join(missing)))
+        if (timestep is None) == (timestep_physical is None):
+            raise ValueError(
+                "gaussian_wave_packet: give exactly one of `timestep` (rescaled units, "
+                "the argument of the Bessel expansion KITE propagates with) or "
+                "`timestep_physical` (physical time, hbar = 1), not both and not neither.")
+        # A length-1 sequence was accepted here before the two forms existed, and the
+        # conversion below divides, so it has to keep working: coerce to a scalar.
+        given, given_name = ((timestep, 'timestep') if timestep is not None
+                             else (timestep_physical, 'timestep_physical'))
+        given = np.asarray(given, dtype=float)
+        if given.size != 1:
+            raise ValueError(
+                "gaussian_wave_packet: `{}` must be a single number, got {} values. One "
+                "wave packet is propagated per calculation, with one step.".format(
+                    given_name, given.size))
+        given = float(given.reshape(-1)[0])
+        # A step that is zero, negative or not finite exports without complaint and
+        # KITEx runs to completion on it: zero freezes the series at t = 0, a nan
+        # propagates through the whole Bessel expansion, and both exit 0. Refuse here,
+        # which is the only place that still knows what the user asked for.
+        if not np.isfinite(given) or given <= 0:
+            raise ValueError(
+                "gaussian_wave_packet: `{}` must be a finite positive number, got {!r}. "
+                "A non-positive or non-finite step is accepted by the whole chain and "
+                "produces a result that looks normal and is not.".format(
+                    given_name, given))
+        if timestep is not None:
+            timestep = given
+        else:
+            timestep_physical = given
+
         self._gaussian_wave_packet.append(
             {'num_points': num_points, 'num_moments': num_moments,
-             'timestep': timestep, 'num_disorder': num_disorder, 'spinor': spinor, 'width': width, 'k_vector': k_vector,
+             'timestep': timestep, 'timestep_physical': timestep_physical, 'num_disorder': num_disorder, 'spinor': spinor, 'width': width, 'k_vector': k_vector,
              'mean_value': mean_value, 'probing_point': probing_point, 'operators': operators})
 
     def localized_wave_packet(self,
@@ -2151,7 +2198,10 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
 
         num_moments, num_points, num_disorder, spinor, width, k_vector, mean_value, \
                                                                         probing_points = [], [], [], [], [], [], [], []
-        timestep = []
+        # Only one of the two is set by the user; the other is derived here, once the
+        # energy scale is final -- it is not known when the calculation is declared,
+        # because an unset spectrum_range is estimated further up.
+        timestep, timestep_physical = [], []
         for single_gauss_wavepacket in calculation.get_gaussian_wave_packet:
             num_moments.append(single_gauss_wavepacket['num_moments'])
             num_points.append(single_gauss_wavepacket['num_points'])
@@ -2160,7 +2210,14 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
             width.append(single_gauss_wavepacket['width'])
             k_vector.append(single_gauss_wavepacket['k_vector'])
             mean_value.append(single_gauss_wavepacket['mean_value'])
-            timestep.append(single_gauss_wavepacket['timestep'])
+            step = single_gauss_wavepacket['timestep']
+            step_physical = single_gauss_wavepacket['timestep_physical']
+            if step is None:
+                step = step_physical * config.energy_scale
+            else:
+                step_physical = step / config.energy_scale
+            timestep.append(step)
+            timestep_physical.append(step_physical)
             probing_points.append(single_gauss_wavepacket['probing_point'])
         if len(calculation.get_gaussian_wave_packet) > 1:
             raise SystemExit('Only a single function request of each type is currently allowed. Please use another '
@@ -2174,6 +2231,10 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
         grpc_p.create_dataset('spinor', data=np.asmatrix(np.asarray(spinor)).astype(config.type))
         grpc_p.create_dataset('k_vector', data=np.asmatrix(np.asarray(k_vector)), dtype=np.float32)
         grpc_p.create_dataset('timestep', data=timestep, dtype=np.float32)
+        # KITEx reads `timestep` only; this one is for post-processing, so the physical
+        # time axis does not have to be rebuilt by hand from EnergyScale. float64 because
+        # nothing in C++ reads it, and it is the axis analytic comparisons are made on.
+        grpc_p.create_dataset('timestep_physical', data=timestep_physical, dtype=np.float64)
 
         operator_labels = calculation.get_gaussian_wave_packet[0]['operators']
         if operator_labels:

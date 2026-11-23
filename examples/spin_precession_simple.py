@@ -32,6 +32,19 @@
     operators (custom_one, custom_two, and this generalized
     gaussian_wave_packet()) -- see docs/documentation/examples/time_evolution.md.
 
+    Time step
+    ---------
+    KITEx propagates the rescaled Hamiltonian, so its step is rescaled too:
+    t_rescaled = t * EnergyScale, with hbar = 1. A step can be asked for either
+    way -- timestep (rescaled) or timestep_physical (physical) -- and
+    exactly one of them is given.
+
+    This example uses timestep_physical=0.1, so
+    the 400 points span t = 0 to 39.9 whatever spectrum_range is: about 1.3
+    Larmor periods at 2B = 0.2. The physical axis is fixed, but a wider
+    spectrum_range means a longer rescaled step for num_moments to cover. The
+    HDF5 file carries both values.
+
     Toy model
     ---------
     B is a bare on-site coupling constant with the mathematical structure of
@@ -93,7 +106,7 @@ def register_spin_operators(calculation):
     return ['l0', 'l1', 'l2']
 
 
-def main(t=1.0, B=0.1, num_points=400, num_moments=256, timestep=0.5,
+def main(t=1.0, B=0.1, num_points=400, num_moments=256, timestep_physical=0.1,
          width=4.0, lx=128,
          output_file="spin_precession_simple-output.h5"):
     lattice = simple_square_lattice_with_field(t=t, B=B)
@@ -116,7 +129,8 @@ def main(t=1.0, B=0.1, num_points=400, num_moments=256, timestep=0.5,
 
     calculation.gaussian_wave_packet(
         num_points=num_points, num_moments=num_moments, num_disorder=1,
-        k_vector=k_vector, spinor=spinor, width=width, timestep=timestep,
+        k_vector=k_vector, spinor=spinor, width=width,
+        timestep_physical=timestep_physical,
         mean_value=mean_value, operators=operators)
 
     kite.config_system(lattice, configuration, calculation, filename=output_file)

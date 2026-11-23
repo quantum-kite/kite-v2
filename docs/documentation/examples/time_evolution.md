@@ -12,12 +12,27 @@ operators you ask for at every timestep. This page is a from-scratch introductio
 feature, using the simplest possible physical system it can demonstrate.
 
 **Time units.** With $\hbar=1$ (KITE's convention throughout), a physical time has units of
-inverse energy. The `#!python timestep` argument is specified in the same rescaled units as the
-internal Hamiltonian $\hat H/\mathtt{energy\_scale}$ (`#!python energy_scale` is the
-`#!python Configuration` parameter that maps the model's physical energy units onto KITE's
-required $[-1,1]$ Chebyshev spectral range); to convert a rescaled timestep back to physical time,
-divide by `#!python energy_scale` expressed in the same energy units used to define the model's
-hoppings.
+inverse energy. KITEx propagates the internal Hamiltonian
+$\hat H/\mathtt{energy\_scale}$ (`#!python energy_scale` is the `#!python Configuration`
+parameter that maps the model's physical energy units onto KITE's required $[-1,1]$ Chebyshev
+spectral range), so the step it works in is rescaled too.
+
+You can give the step either way, and exactly one of them:
+
+| Argument | Units | |
+|---|---|---|
+| `#!python timestep` | rescaled | the step KITEx propagates with directly |
+| `#!python timestep_physical` | physical | converted on export as `#!python timestep = timestep_physical * energy_scale` |
+
+Giving `#!python timestep_physical` means the physical step is the one you asked for whatever
+`#!python spectrum_range` is — including when KITE estimates the bounds itself, in which case
+you could not have computed the rescaled value in advance.
+
+That fixes the physical axis, not the cost of walking it: the expansion still works in
+`#!python timestep_physical * energy_scale`, so a much wider `#!python spectrum_range` gives a
+longer rescaled step for the same `#!python num_moments` to resolve. The output file carries both, under
+`#!bash timestep` and `#!bash timestep_physical`; `#!bash timestep` is the authoritative one,
+and the other is there so post-processing does not have to rebuild the physical axis by hand.
 
 ### The physics: spin precession in a field
 
@@ -92,7 +107,7 @@ calculation.add_orbital_coupling('down', 'down', -0.5, 'l2')
 
 calculation.gaussian_wave_packet(
     num_points=400, num_moments=256, num_disorder=1,
-    k_vector=[[0.0, 0.0]], spinor=[[1.0, 0.0]], width=4.0, timestep=0.5,
+    k_vector=[[0.0, 0.0]], spinor=[[1.0, 0.0]], width=4.0, timestep_physical=0.1,
     mean_value=[64, 64], operators=['l0', 'l1', 'l2'])
 ```
 
