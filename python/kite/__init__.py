@@ -817,12 +817,9 @@ class Calculation:
             Timestep in rescaled time, the argument the Bessel expansion propagates
             with. Give either this or `timestep_physical`, not both.
         timestep_physical : float, optional
-            Timestep in physical time instead of rescaled time -- inverse energy with
-            hbar = 1, the same units as the `t` column that KITE-tools --WavePacket
-            writes. It is converted on export as
-            `timestep = timestep_physical * EnergyScale`, so the physical step is the
-            one asked for whatever `spectrum_range` is, including when KITE estimates
-            the bounds itself. Both values are stored in the output file.
+            The same step in physical time (hbar = 1), converted on export as
+            `timestep = timestep_physical * EnergyScale`. Give either this or
+            `timestep`, not both.
         k_vector : np.array
             Different wave vectors, components corresponding to vectors b0 and b1.
         spinor : np.array

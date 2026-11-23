@@ -37,13 +37,8 @@
     KITEx propagates the rescaled Hamiltonian, so its step is rescaled too:
     t_rescaled = t * EnergyScale, with hbar = 1. A step can be asked for either
     way -- timestep (rescaled) or timestep_physical (physical) -- and
-    exactly one of them is given.
-
-    This example uses timestep_physical=0.1, so
-    the 400 points span t = 0 to 39.9 whatever spectrum_range is: about 1.3
-    Larmor periods at 2B = 0.2. The physical axis is fixed, but a wider
-    spectrum_range means a longer rescaled step for num_moments to cover. The
-    HDF5 file carries both values.
+    exactly one of them is given. This example uses timestep_physical=0.1, so
+    the 400 points span t = 0 to 39.9: about 1.3 Larmor periods at 2B = 0.2.
 
     Toy model
     ---------

@@ -15,24 +15,11 @@ feature, using the simplest possible physical system it can demonstrate.
 inverse energy. KITEx propagates the internal Hamiltonian
 $\hat H/\mathtt{energy\_scale}$ (`#!python energy_scale` is the `#!python Configuration`
 parameter that maps the model's physical energy units onto KITE's required $[-1,1]$ Chebyshev
-spectral range), so the step it works in is rescaled too.
+spectral range), so the step it works in is rescaled too: to convert a rescaled step back to
+physical time, divide by `#!python energy_scale`.
 
-You can give the step either way, and exactly one of them:
-
-| Argument | Units | |
-|---|---|---|
-| `#!python timestep` | rescaled | the step KITEx propagates with directly |
-| `#!python timestep_physical` | physical | converted on export as `#!python timestep = timestep_physical * energy_scale` |
-
-Giving `#!python timestep_physical` means the physical step is the one you asked for whatever
-`#!python spectrum_range` is — including when KITE estimates the bounds itself, in which case
-you could not have computed the rescaled value in advance.
-
-That fixes the physical axis, not the cost of walking it: the expansion still works in
-`#!python timestep_physical * energy_scale`, so a much wider `#!python spectrum_range` gives a
-longer rescaled step for the same `#!python num_moments` to resolve. The output file carries both, under
-`#!bash timestep` and `#!bash timestep_physical`; `#!bash timestep` is the authoritative one,
-and the other is there so post-processing does not have to rebuild the physical axis by hand.
+Or give `#!python timestep_physical` instead of `#!python timestep` — the step in physical
+time, converted for you. Give one or the other, not both.
 
 ### The physics: spin precession in a field
 
