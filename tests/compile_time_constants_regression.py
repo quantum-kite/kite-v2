@@ -3,17 +3,17 @@
 `MEMORY` is a compile-time constant in `Src/Generic.hpp`, and it is
 `#ifndef`-guarded, so a build can override it with `-DMEMORY=...`. The Python
 exporter cannot see that flag: it carries its own `KITE_MEMORY` and rejects a
-`num_moments` that is not a multiple of it.
+`num_moments` that is not a multiple of it, naming the nearest counts that work.
 
-That check is the only real protection. The four C++ guards -- `Gamma2D.cpp`,
-`Gamma3D.cpp`, `Custom/SimulationRankTwo.cpp`, `Custom/SimulationRankTwoLocal.cpp`
--- test `% 2`, i.e. evenness, while the loops they guard stride by `MEMORY`. That
-gap is F-01: `num_moments=520` is even, is not a multiple of 16, passes every
-guard and overruns the heap.
+That is the early, legible half. KITEx checks the same thing again as it reads
+the file, which is what catches a hand-written HDF5 that never passed through
+Python. Neither layer is redundant: Python knows which calculation was asked for
+and can say so, and only the C++ side sees every input.
 
-So if the two copies of the constant ever diverge, the export check silently
-stops matching the loop it exists to protect. This asserts they agree, and that
-the Python guard is still wired to the constant rather than to a literal.
+If the two copies of the constant diverge, the export check stops matching the
+loop it exists to protect -- it would pass a count that KITEx then refuses, or,
+worse, one the loop cannot accumulate. This asserts they agree, and that the
+Python guard is still wired to the constant rather than to a literal.
 """
 
 import re

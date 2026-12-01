@@ -8,6 +8,25 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- `num_moments` is checked against the step the C++ accumulation actually takes, in both
+  Python and KITEx. Nothing checked it correctly before: the C++ guards tested that the
+  count was *even*, while four of the calculations advance in blocks of `MEMORY` (16 by
+  default), so a count such as 200 — even, but `200 % 16 == 8` — passed every guard and the
+  last block read and wrote past the end of the matrix. Whether that faulted depended on
+  where the allocation happened to land, so `conductivity_dc` could print `Done.`, exit 0
+  and hand back numbers computed partly from memory it did not own. `arpes` accepted an odd
+  count and exited 0 the same way; `dos` aborted with a signal instead of an error.
+
+  Both layers now cover all ten calculations that carry a moment count, under whichever of
+  the two rules applies — even for `dos`, `ldos`, `arpes`, `custom_one` and
+  `custom_one_local`; a multiple of `MEMORY` for the three conductivities, `custom_two` and
+  `custom_two_local`. `#!python kite` refuses before writing the file and names the
+  calculation, the value given and the nearest counts that work. KITEx checks the file again
+  as it opens it, which is what catches an HDF5 written by hand, and does so before starting
+  its threads — the previous check ran inside the parallel region, where exiting raced with
+  the HDF5 teardown in the other threads and turned the same bad input into a segfault in
+  eleven runs out of twelve and a clean error in the twelfth.
+
 - `import kite` printed `SyntaxWarning: invalid escape sequence '\\i'` on every import. A
   docstring documenting the `twisted` boundary option used the mathematical `\\in` without an
   `r` prefix. The docstring is now raw; its text is unchanged. Python has said this warning

@@ -92,14 +92,17 @@ and accumulate the result.
 3. **Recompile with a smaller `#!cpp -DMEMORY=N`** if you specifically run CondDC/CondOpt2 on very large
    lattices and are memory-bound rather than compute-bound. This directly shrinks the `2·MEMORY` term above.
 
-    !!! Warning "Undocumented divisibility assumption"
+    !!! Warning "`num_moments` must be a multiple of `MEMORY`"
 
         The moment-blocking loops in `Gamma2D`/`Gamma3D` are written as
-        `#!cpp for(n = 0; n < N_moments; n += MEMORY)` with no runtime check that `num_moments` is a
-        multiple of `MEMORY`. If you recompile with a custom `MEMORY` (or pick a `num_moments` that isn't a
-        multiple of 16 with the default build), double check your results — there is no assertion guarding
-        this anywhere in the live code path (only a leftover check exists in commented-out code in
-        `Src/Tools/recursive_kpm.cpp`).
+        `#!cpp for(n = 0; n < N_moments; n += MEMORY)`, and the inner loop runs the whole block, so a
+        `num_moments` that is not a multiple of `MEMORY` would read and write past the end of the matrix.
+        Both layers refuse it: `#!python kite` raises before writing the file, naming the nearest counts
+        that work, and KITEx checks again on the way in, which is what catches a hand-written HDF5.
+
+        If you recompile with a custom `MEMORY`, note that `#!python kite` cannot see your build flag — it
+        carries its own copy of the default. A count it accepts may still be refused by KITEx, which reads
+        the value it was built with.
 
 4. **Don't over-subdivide.** As explained above, `divisions` trades ghost/halo overhead against
    parallelism — pick the smallest `nx*ny*(nz)` that saturates your available cores, rather than the largest

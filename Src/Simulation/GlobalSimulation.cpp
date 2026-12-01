@@ -44,6 +44,51 @@ GlobalSimulation<T, D>::GlobalSimulation(char *name) : rglobal(name)
   unsigned s1;
   path = "/Seed1";
   get_hdf5<unsigned>(&s1, &file, path);
+
+  // The block-stepping calculations accumulate in blocks of MEMORY, and the
+  // inner loop always runs the full block, so a moment count that is not a
+  // multiple of MEMORY writes past the end of the gamma matrix. Evenness is not
+  // enough: 200 is even, 200 % 16 is 8, and the overrun returns numbers rather
+  // than failing whenever it happens to stay inside the allocation.
+  //
+  // python/kite refuses this earlier and names the nearest counts that work, but
+  // a hand-written HDF5 never passes through python, so it is checked again
+  // here. Deliberately before the parallel region below: exiting from inside it
+  // races with the HDF5 teardown running in the sibling threads.
+  {
+    H5::Exception::dontPrint();
+    // stride 2 for the pair-stepping calculations, MEMORY for the block ones
+    const std::vector<std::pair<std::string, int>> moment_counts = {
+        {"/Calculation/dos/NumMoments", 2},
+        {"/Calculation/ldos/NumMoments", 2},
+        {"/Calculation/arpes/NumMoments", 2},
+        {"/Calculation/CustomOne/NumMoments", 2},
+        {"/Calculation/CustomOneLocal/NumMoments", 2},
+        {"/Calculation/conductivity_dc/NumMoments", MEMORY},
+        {"/Calculation/conductivity_optical/NumMoments", MEMORY},
+        {"/Calculation/conductivity_optical_nonlinear/NumMoments", MEMORY},
+        {"/Calculation/CustomTwo/Vertex0/NumMoments", MEMORY},
+        {"/Calculation/CustomTwo/Vertex1/NumMoments", MEMORY},
+        {"/Calculation/CustomTwoLocal/Vertex0/NumMoments", MEMORY},
+        {"/Calculation/CustomTwoLocal/Vertex1/NumMoments", MEMORY}};
+    for (const auto &entry : moment_counts) {
+      std::string moments_path = entry.first;  // get_hdf5 takes a non-const reference
+      const int stride = entry.second;
+      int moments = 0;
+      try {
+        get_hdf5<int>(&moments, &file, moments_path);
+      } catch (H5::Exception &) {
+        continue;  // this calculation was not requested
+      }
+      if (moments <= 0 || moments % stride != 0) {
+        std::cout << "The number of moments must be a positive multiple of "
+                  << stride << ", due to limitations of the program. "
+                  << moments_path << " asks for " << moments << ". Aborting\n";
+        exit(1);
+      }
+    }
+  }
+
   file.close();
   omp_set_num_threads(rglobal.n_threads);
 

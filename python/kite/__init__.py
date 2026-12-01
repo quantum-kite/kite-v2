@@ -24,6 +24,50 @@ from scipy.spatial import cKDTree
 # Bloch Hamiltonian the lattice already defines.
 from .bounds import estimate_bounds, clean_band_extrema, gershgorin_bound
 
+# The C++ accumulation for the block-stepping calculations advances in blocks of
+# MEMORY and the inner loop always runs the full block, so a moment count that is
+# not a multiple of it writes past the end of gamma. MEMORY is defined in
+# Src/Generic.hpp and is #ifndef-guarded, so a build can override it with
+# -DMEMORY=N; this copy cannot see that flag, which is why
+# tests/compile_time_constants_regression.py asserts the two stay in step.
+KITE_MEMORY = 16
+
+
+def _require_moment_count(calculation, requested, stride):
+    """Reject a moment count the C++ accumulation cannot step through.
+
+    Two constraints, set by how the loop advances. Pair-stepping calculations
+    go `n += 2` and need an even count; block-stepping ones go `n += MEMORY`
+    and need a multiple of it, because the inner loop always runs the whole
+    block and would otherwise write past the end of the matrix.
+
+    Raised here, in the user's terms, rather than left to KITEx: this layer
+    knows which calculation was asked for and can name the nearest counts that
+    work. KITEx checks again on the way in, because a hand-written HDF5 never
+    passes through here.
+    """
+    for num_moments in (requested if isinstance(requested, (list, tuple)) else [requested]):
+        if isinstance(num_moments, bool) or not isinstance(num_moments, (int, np.integer)):
+            raise SystemExit(
+                f"{calculation}: num_moments must be a positive whole number, got "
+                f"{num_moments!r}.")
+        if num_moments <= 0:
+            raise SystemExit(
+                f"{calculation}: num_moments must be a positive whole number, got "
+                f"{num_moments}.")
+        if stride == 2:
+            if num_moments % 2:
+                raise SystemExit(
+                    f"{calculation}: num_moments must be EVEN, got {num_moments}. "
+                    f"The nearest values that work are {num_moments - 1} and "
+                    f"{num_moments + 1}.")
+        elif num_moments % KITE_MEMORY:
+            low = (num_moments // KITE_MEMORY) * KITE_MEMORY
+            raise SystemExit(
+                f"{calculation}: num_moments must be a multiple of {KITE_MEMORY}, "
+                f"got {num_moments}. The nearest values that work are {low} and "
+                f"{low + KITE_MEMORY}.")
+
 
 # Class that introduces Structural Disorder into the initially built lattice.
 # The exported dataset StructuralDisorder has the following groups:
@@ -637,6 +681,7 @@ class Calculation:
             Number of different disorder realisations.
         """
 
+        _require_moment_count('dos', num_moments, 2)
         self._dos.append({'num_points': num_points, 'num_moments': num_moments, 'num_random': num_random,
                           'num_disorder': num_disorder})
 
@@ -721,6 +766,7 @@ class Calculation:
         operators = operators or []
         self._validate_ldos_operators('ldos', operators)
 
+        _require_moment_count('ldos', num_moments, 2)
         self._ldos.append({'energy': energy, 'num_moments': num_moments, 'position': np.asmatrix(position),
                            'sublattice': sublattice, 'num_disorder': num_disorder, 'operators': operators})
 
@@ -800,6 +846,7 @@ class Calculation:
             Number of different disorder realisations.
         """
 
+        _require_moment_count('arpes', num_moments, 2)
         self._arpes.append({'k_vector': k_vector, 'weight': weight, 'num_moments': num_moments, 'num_disorder': num_disorder})
 
     def gaussian_wave_packet(self, num_points, num_moments, timestep=None, k_vector=None, spinor=None,
@@ -967,6 +1014,7 @@ class Calculation:
                   self._avail_dir_full.keys())
             raise SystemExit('Invalid direction!')
         else:
+            _require_moment_count('conductivity_dc', num_moments, KITE_MEMORY)
             self._conductivity_dc.append(
                 {'direction': self._avail_dir_full[direction], 'num_points': num_points, 'num_moments': num_moments,
                  'num_random': num_random, 'num_disorder': num_disorder,
@@ -996,6 +1044,7 @@ class Calculation:
                   self._avail_dir_full.keys())
             raise SystemExit('Invalid direction!')
         else:
+            _require_moment_count('conductivity_optical', num_moments, KITE_MEMORY)
             self._conductivity_optical.append(
                 {'direction': self._avail_dir_full[direction], 'num_points': num_points, 'num_moments': num_moments,
                  'num_random': num_random, 'num_disorder': num_disorder,
@@ -1031,6 +1080,7 @@ class Calculation:
         else:
             special = kwargs.get('special', 0)
 
+            _require_moment_count('conductivity_optical_nonlinear', num_moments, KITE_MEMORY)
             self._conductivity_optical_nonlinear.append(
                 {'direction': self._avail_dir_nonl[direction], 'num_points': num_points,
                  'num_moments': num_moments, 'num_random': num_random, 'num_disorder': num_disorder,
@@ -1124,6 +1174,7 @@ class Calculation:
             coefs.append(operator_sequence[0]) # numerical factor
             operators.append(operator_sequence[1]) # operator streams
         num_velocities = _count_velocity_operators(operators)
+        _require_moment_count('custom_one', stream_.moment, 2)
         self._custom_one.append({'num_moments': stream_.moment, 'num_random' : num_random_, 'num_disorder' : num_disorder_, 'operators' : operators, 'coefs' : coefs, 'num_velocities': num_velocities})
 
     def custom_one_local(self, stream_, energy_, position_, sublattice_, num_disorder_=1):
@@ -1153,6 +1204,7 @@ class Calculation:
                 raise ValueError("The first element must be a numeric type")
             coefs.append(operator_sequence[0]) # numerical factor
             operators.append(operator_sequence[1]) # operator streams
+        _require_moment_count('custom_one_local', stream_.moment, 2)
         self._custom_one_local.append({'energy': energy_, 'num_moments': stream_.moment, 'position': np.asmatrix(position_), 'sublattice': sublattice_, 'num_disorder': num_disorder_, 'operators' : operators, 'coefs' : coefs})
 
     def custom_two(self, stream_, num_random_, num_disorder_, num_points_, temperature_):
@@ -1201,6 +1253,7 @@ class Calculation:
                 operators[i].append(operator_sequence[1]) # operator streams
             num_velocities += _count_velocity_operators(operators[i])
 
+        _require_moment_count('custom_two', [stream_[0].moment, stream_[1].moment], KITE_MEMORY)
         self._custom_two.append({'rank' : len(stream_), 'num_moments': [stream_[0].moment, stream_[1].moment], 'num_random' : num_random_, 'num_disorder' : num_disorder_, 'operators' : operators, 'coefs' : coefs, 'temperature': temperature_, 'num_points' : num_points_, 'num_velocities': num_velocities})
 
 
@@ -1230,6 +1283,7 @@ class Calculation:
                 coefs[i].append(operator_sequence[0]) # numerical factor
                 operators[i].append(operator_sequence[1]) # operator streams
 
+        _require_moment_count('custom_two_local', [stream_[0].moment, stream_[1].moment], KITE_MEMORY)
         self._custom_two_local.append({'rank' : len(stream_), 'num_moments': [stream_[0].moment, stream_[1].moment], 'positions' : positions_, 'operators' : operators, 'coefs' : coefs})
 
 
