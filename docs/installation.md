@@ -438,29 +438,20 @@ request runs:
 | Job | What it does |
 |---|---|
 | `#!bash check-docs` | `#!bash mkdocs build --strict` — rebuilds the site and turns any mkdocs warning, such as a page missing from the navigation or a relative link to a file that does not exist, into a failure |
-| `#!bash build-and-test` | Configures and builds via conda on **both** `#!bash ubuntu-latest` and `#!bash macos-latest`, runs a smoke test that generates a config and runs KITEx, then five regression scripts |
+| `#!bash build-and-test` | Configures and builds via the conda route of [Section 2.4][conda_section] on **both** `#!bash ubuntu-latest` and `#!bash macos-latest`, runs a smoke test that generates a config and runs KITEx, then five regression scripts |
 | `#!bash build-and-test-homebrew` | The same build on `#!bash macos-latest` through the Homebrew route of [Section 2.2][homebrew_section], with HDF5 built from source against C++17 |
+| `#!bash build-and-test-apt` | The same build on `#!bash ubuntu-latest` through the `#!bash apt` route of [Section 2.1][ubuntu_section], installing the dependencies exactly as that section writes them |
 | `#!bash docker-build` | Builds the image of [Section 6][docker_section], which carries its own smoke test |
 
-So CI verifies that KITE **builds and runs** on two operating systems by three routes, that the
+So CI verifies that KITE **builds and runs** on two operating systems by four routes, that the
 documentation site builds without an mkdocs warning, and that five specific regressions hold. It does
 **not** run the rest of `#!bash tests/`, and it does not check any physical result beyond those five. The
 breadth of the `#!bash tests/` directory is available to you locally, as above; it is not what the green
 check mark on a pull request means.
 
-**Which route is covered, and which is not.** Not every dependency route on this page is exercised
-by a job, so a green check mark says nothing about some of them:
-
-| Route | Covered by |
-|---|---|
-| [§2.1 Ubuntu, `#!bash apt`][ubuntu_section] | **no job** — the Ubuntu leg of `#!bash build-and-test` installs through conda, not `#!bash apt`. Nor has the recipe been run by hand: it is the one route here that nothing has exercised |
-| [§2.2 macOS, Homebrew][homebrew_section] | `#!bash build-and-test-homebrew` |
-| [§2.3 macOS, MacPorts][macports_recipe] | **no job** — but run by hand from an empty build directory; see §2.3 |
-| [§2.4 conda][conda_section] | `#!bash build-and-test`, on `#!bash ubuntu-latest` and `#!bash macos-latest` |
-| [§6 Docker][docker_section] | `#!bash docker-build` builds the image; running it on Windows is not covered |
-
-If the route you depend on is uncovered, that is a reason to run
-[the suite][verification_suite] yourself after building, not a reason to expect trouble.
+Two routes are not in that list. [MacPorts][macports_recipe] has no job — it is verified by hand — and
+`#!bash docker-build` builds the image without running it on Windows. Following either is a reason to
+run [the suite][verification_suite] yourself after building, not a reason to expect trouble.
 
 One gap is worth naming, because the strict build looks as though it would cover it. A reference-style
 link — the two-bracket form, where the second bracket carries a label defined elsewhere on the page — is
