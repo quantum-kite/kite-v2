@@ -171,3 +171,39 @@ jobs:
           cd examples
           "$PYTHON_BIN" dos_graphene.py
           ../build/KITEx graphene_lattice-output.h5
+
+  # Follows docs/installation.md section 2.1's apt recipe verbatim, on an
+  # Ubuntu runner. Until this job existed, section 2.1 was the only dependency
+  # route on that page that nothing exercised: the Ubuntu leg of
+  # build-and-test installs through conda, so it proves nothing about apt.
+  # This is the sibling of build-and-test-homebrew, for the same reason.
+  build-and-test-apt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Install HDF5, FFTW3 and CMake (docs section 2.1, verbatim)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y h5utils libhdf5-dev libfftw3-dev cmake
+
+      - name: Report the compiler the runner provides
+        run: g++ --version
+
+      - name: Install kite (editable), as section 2.1 writes it
+        run: pip install -e .
+
+      - name: Configure (CMake)
+        run: |
+          mkdir -p build
+          cd build
+          cmake -DCMAKE_BUILD_TYPE=Release ..
+
+      - name: Build KITEx + KITE-tools
+        run: cmake --build build --config Release -j 4
+
+      - name: Smoke test — generate a config and run KITEx
+        run: |
+          cd examples
+          python dos_graphene.py
+          ../build/KITEx graphene_lattice-output.h5

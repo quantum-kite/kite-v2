@@ -46,6 +46,15 @@ All notable changes to KITE are recorded here. The format follows
   carries both. A step that is zero, negative or not finite is now refused at export: the
   whole chain used to accept one and run to completion on it.
 
+- Continuous integration now builds and runs KITE through the Ubuntu `apt` recipe of
+  the installation page, in a job named `build-and-test-apt`. That route was the only
+  set of dependency instructions on the page that nothing exercised: the Ubuntu job
+  already there installs through conda, which says nothing about `apt`.
+
+- The installation page says, route by route, which continuous-integration job covers
+  it and which has none, so a green check mark on a pull request can be read for what
+  it actually claims about the route you are about to follow.
+
 ### Changed
 
 - The three Weyl optical-conductivity examples (`weyl_lt.py`,

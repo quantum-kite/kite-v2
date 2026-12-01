@@ -448,6 +448,20 @@ documentation site builds without an mkdocs warning, and that five specific regr
 breadth of the `#!bash tests/` directory is available to you locally, as above; it is not what the green
 check mark on a pull request means.
 
+**Which route is covered, and which is not.** Not every dependency route on this page is exercised
+by a job, so a green check mark says nothing about some of them:
+
+| Route | Covered by |
+|---|---|
+| [§2.1 Ubuntu, `#!bash apt`][ubuntu_section] | **no job** — the Ubuntu leg of `#!bash build-and-test` installs through conda, not `#!bash apt`. Nor has the recipe been run by hand: it is the one route here that nothing has exercised |
+| [§2.2 macOS, Homebrew][homebrew_section] | `#!bash build-and-test-homebrew` |
+| [§2.3 macOS, MacPorts][macports_recipe] | **no job** — but run by hand from an empty build directory; see §2.3 |
+| [§2.4 conda][conda_section] | `#!bash build-and-test`, on `#!bash ubuntu-latest` and `#!bash macos-latest` |
+| [§6 Docker][docker_section] | `#!bash docker-build` builds the image; running it on Windows is not covered |
+
+If the route you depend on is uncovered, that is a reason to run
+[the suite][verification_suite] yourself after building, not a reason to expect trouble.
+
 One gap is worth naming, because the strict build looks as though it would cover it. A reference-style
 link — the two-bracket form, where the second bracket carries a label defined elsewhere on the page — is
 **not** checked: if the label is never defined, that is not an mkdocs warning. The page renders the
@@ -596,6 +610,8 @@ do not rebuild the image.
 [test_kite]: #4-test-kite
 [get_dependencies]: #2-get-dependencies
 [conda_section]: #conda_section
+[ubuntu_section]: #21-for-ubuntu-users
+[verification_suite]: #41-running-the-verification-suite
 [docker_section]: #6-using-docker
 [docker_desktop]: https://www.docker.com/products/docker-desktop/
 [homebrew_section]: #22-for-mac-os-x-users
