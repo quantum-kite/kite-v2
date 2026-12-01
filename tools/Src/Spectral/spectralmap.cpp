@@ -85,12 +85,14 @@ void spectralmap<T, DIM>::override_parameters(){
 
 template <typename T, unsigned DIM>
 void spectralmap<T, DIM>::printSpectralMap(){
-    double scale = systemInfo->energy_scale;
-    double shift = systemInfo->energy_shift;
+    // Energy and Sigma are INPUT, written by python/kite in physical eV and
+    // left unscaled in the file; KITEx converts them on the way in. Scaling
+    // them here applied the inverse of a transformation that never happened,
+    // so the label announced a broadening EnergyScale times the one asked for.
 
     std::cout << "The spectral_map() momentum-space map will be written with these parameters: (eV)\n"
-        "   Energy: "              << Energy*scale + shift << "\n"
-        "   Broadening (sigma): "  << Sigma*scale << "\n"
+        "   Energy: "              << Energy << "\n"
+        "   Broadening (sigma): "  << Sigma << "\n"
         "   Number of vectors: "   << NumVectors  << "\n"
         "   k-points: "            << Nt << ", orbitals: " << Orb << "\n"
         "   Coefficients: "        << ((Coef_ID)? "window (dimensionless)"
@@ -131,8 +133,7 @@ bool spectralmap<T, DIM>::fetch_parameters(){
 
 template <typename U, unsigned DIM>
 void spectralmap<U, DIM>::calculate(){
-    const double scale = systemInfo->energy_scale;
-    const double shift = systemInfo->energy_shift;
+    // Energy and Sigma are already in physical eV -- see printSpectralMap above.
 
     // Same conversion arpes.cpp uses, so the two readers quote k in the same
     // frame: a k given in fractional reciprocal-lattice coordinates is
@@ -143,7 +144,7 @@ void spectralmap<U, DIM>::calculate(){
     std::ofstream myfile;
     myfile.open(filename);
     myfile << "# Momentum-resolved spectral function, from calculation.spectral_map(), at E = "
-           << Energy*scale + shift << " eV, sigma = " << Sigma*scale << " eV.\n";
+           << Energy << " eV, sigma = " << Sigma << " eV.\n";
     if(Coef_ID)
         myfile << "# Coefficients: window. Dimensionless -- approximately the spectral weight\n"
                   "# in a window of width sigma centred on E. The estimator is W^2, so the\n"

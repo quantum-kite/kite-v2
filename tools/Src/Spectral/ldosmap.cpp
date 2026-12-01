@@ -102,12 +102,14 @@ void ldosmap<T, DIM>::override_parameters(){
 
 template <typename T, unsigned DIM>
 void ldosmap<T, DIM>::printLDOSmap(){
-    double scale = systemInfo->energy_scale;
-    double shift = systemInfo->energy_shift;
+    // Energy and Sigma are INPUT, written by python/kite in physical eV and
+    // left unscaled in the file; KITEx converts them on the way in. Scaling
+    // them here applied the inverse of a transformation that never happened,
+    // so the label announced a broadening EnergyScale times the one asked for.
 
     std::cout << "The ldos_map() real-space map will be written with these parameters: (eV)\n"
-        "   Energy: "              << Energy*scale + shift << "\n"
-        "   Broadening (sigma): "  << Sigma*scale << "\n"
+        "   Energy: "              << Energy << "\n"
+        "   Broadening (sigma): "  << Sigma << "\n"
         "   Number of vectors: "   << NumVectors  << "\n"
         "   Unit cells: "          << Nt << ", orbitals: " << Orb << "\n"
         "   Coefficients: "        << ((Coef_ID)? "window (dimensionless)"
@@ -164,13 +166,12 @@ bool ldosmap<T, DIM>::fetch_parameters(){
 template <typename T, unsigned DIM>
 void ldosmap<T, DIM>::write_one(const Eigen::Array<T, -1, -1> &data, long entries,
                                 const std::string &out, const std::string &what){
-    const double scale = systemInfo->energy_scale;
-    const double shift = systemInfo->energy_shift;
+    // Energy and Sigma are already in physical eV -- see printLDOSmap above.
 
     std::ofstream myfile;
     myfile.open(out);
     myfile << "# " << what << ", from calculation.ldos_map(), at E = "
-           << Energy*scale + shift << " eV, sigma = " << Sigma*scale << " eV.\n";
+           << Energy << " eV, sigma = " << Sigma << " eV.\n";
     if(Coef_ID)
         myfile << "# Coefficients: window. Dimensionless -- the spectral weight in a\n"
                   "# window of width sigma about E, not a density.\n";
