@@ -144,8 +144,20 @@ void Simulation<T, D>::custom_one_local(
     h.generate_disorder();
     for (int site = 0; site < number_local_sites_; ++site) {
       gamma_site.setZero();
+      // build_site decodes a GLOBAL flat index in r.Lt coordinates, orbital
+      // slowest, so the orbital stride is the global cell count r.Nt. r.Ld[0]
+      // is the local, ghost-padded extent of direction 0 and is not a stride
+      // in that layout: using it seeds a different site, which returned
+      // sublattice A's moments for B at the origin and mu_0 = 0 -- impossible,
+      // the zeroth moment is 1 by normalisation -- anywhere else.
+      //
+      // This is the form every sibling uses: SimulationLMU.cpp and
+      // Custom/SimulationLDOSOperator.cpp both add orbital * (global site
+      // count). r.Nt rather than a hand-written Lt[0]*Lt[1] because that is
+      // right in 2D only, and Simulation<T,D> is also instantiated for D=1,
+      // where Lt has fewer elements than such a product would read.
       const std::size_t global_index =
-        positions_[site] * r.Ld[0] + orbitals_[site];
+        positions_[site] + orbitals_[site] * r.Nt;
       kpm_trc_0.build_site(global_index);
       kpm_trc_0.Exchange_Boundaries();
       for (auto &vec : vectors)

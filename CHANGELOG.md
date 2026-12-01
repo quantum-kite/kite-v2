@@ -8,6 +8,24 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- `#!python calculation.custom_one_local()` seeded the wrong site. The index it built for the
+  starting ket used the local, ghost-padded extent of the first direction as the orbital
+  stride, where the global cell count was wanted, so on a lattice with more than one orbital
+  per cell it returned sublattice A's moments for B, and at any position other than the
+  origin it returned zeros. A zeroth moment of 0 cannot occur — it is 1 by normalisation,
+  whatever the Hamiltonian — so the output was recognisably impossible rather than merely
+  wrong, but nothing said so. It is correct now for every position and orbital, in 1D, 2D and
+  3D, with or without domain decomposition, and agrees digit for digit with
+  `#!python calculation.ldos()` at the same site for an identity vertex.
+
+- `#!bash --LDOSmap` and `#!bash --SpectralMap` announced an energy and a broadening that
+  were not the ones asked for, too large by the factor `EnergyScale`. The energy and sigma of
+  those calculations are inputs: `#!python kite` writes them to the file in eV and KITEx
+  converts them as it reads, so the readers were applying the inverse of a conversion that
+  had not happened. A script asking for `#!python sigma_=1e-2` on a model with
+  `EnergyScale = 3.1` was told `#!bash sigma = 0.031 eV`. Only the label was affected; every
+  computed value was and remains correct.
+
 - `num_moments` is checked against the step the C++ accumulation actually takes, in both
   Python and KITEx. Nothing checked it correctly before: the C++ guards tested that the
   count was *even*, while four of the calculations advance in blocks of `MEMORY` (16 by
