@@ -28,7 +28,7 @@ All notable changes to KITE are recorded here. The format follows
 
 - `num_moments` is checked against the step the C++ accumulation actually takes, in both
   Python and KITEx. Nothing checked it correctly before: the C++ guards tested that the
-  count was *even*, while four of the calculations advance in blocks of `MEMORY` (16 by
+  count was *even*, while five of the calculations advance in blocks of `MEMORY` (16 by
   default), so a count such as 200 — even, but `200 % 16 == 8` — passed every guard and the
   last block read and wrote past the end of the matrix. Whether that faulted depended on
   where the allocation happened to land, so `conductivity_dc` could print `Done.`, exit 0
