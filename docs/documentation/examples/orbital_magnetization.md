@@ -106,8 +106,7 @@ construction of the [spin Hall page][custom-vertex-example]. On the honeycomb la
 nearest-neighbour hopping is $-t$ and the next-nearest-neighbour hopping carries a complex Haldane phase, $+\phi$
 on the A–A bonds and $-\phi$ on the B–B bonds, with $t_2=t/3$, $\phi=\pi/2$, $\delta=0$ (no Semenoff mass).
 At $\phi=+\pi/2$ the stored amplitude is $+i\,t_2$ on A–A over the bonds $[1,0]$, $[0,-1]$, $[-1,1]$ — the
-*conjugate* of the assignment on the [Haldane page][haldane-example], which is why the Chern number quoted
-below is $C=-1$ here and $+1$ there. Neither page is wrong; they build mirror-image crystals.
+conjugate of the [Haldane page][haldane-example]'s assignment, hence $C=-1$ here and $+1$ there.
 
 **The bulk gap is $|E|<1$, not $\sqrt3$.** The local Dirac-point mass is $3\sqrt3\,t_2\sin\phi=\sqrt3\approx1.73$,
 but the lattice model's actual (smaller) *indirect* band gap — verified numerically to 10 significant figures

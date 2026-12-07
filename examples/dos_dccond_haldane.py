@@ -50,11 +50,7 @@ def haldane(onsite=(0, 0), t=1):
         # between neighboring cells, between which atoms, and the value
         ([1, -1], 'A', 'B', -t),
         ([0, -1], 'A', 'B', -t),
-        # Next-nearest neighbour: -i*t2 on A-A over the bonds [1,0], [0,-1],
-        # [-1,1], and its conjugate on B-B. With KITE's row=from_sub /
-        # col=to_sub sense this builds the C = +1 member of the two
-        # mirror-image Haldane crystals; +i*t2 on the same bonds is the other
-        # one, with every chiral quantity reversed.
+        # Next-nearest neighbour: -i*t2 on A-A, conjugate on B-B. C = +1.
         ([1, 0], 'A', 'A', -t2 * 1j),
         ([0, -1], 'A', 'A', -t2 * 1j),
         ([-1, 1], 'A', 'A', -t2 * 1j),

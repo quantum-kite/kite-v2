@@ -92,9 +92,7 @@ def kane_mele(t=1.0, t2=0.15):
         ([1, -1], 'Adn', 'Bdn', -t),
         ([0, -1], 'Adn', 'Bdn', -t),
 
-        # --- Next-nearest-neighbour intrinsic SOC, spin up: -i*t2 on A-A over
-        # the bonds [1,0], [0,-1], [-1,1], conjugate on B-B (the same
-        # assignment as dos_dccond_haldane.py, hence the same C = +1) ---
+        # --- Next-nearest-neighbour intrinsic SOC, spin up: -i*t2 on A-A ---
         ([1, 0], 'Aup', 'Aup', -t2 * 1j),
         ([0, -1], 'Aup', 'Aup', -t2 * 1j),
         ([-1, 1], 'Aup', 'Aup', -t2 * 1j),
