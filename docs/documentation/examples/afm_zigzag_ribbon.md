@@ -11,21 +11,16 @@ disorder, and spin-resolved total DOS.
 `#!python examples/afm_zigzag_ribbon.py`'s `#!python afm_zigzag_lattice()` builds a 4-sublattice
 honeycomb lattice (`Aup, Bup, Adn, Bdn`) with on-site energies $+\Delta$ on `Aup`/`Bdn` and
 $-\Delta$ on `Bup`/`Adn` ($\Delta=0.3\,t$ here), periodic along $\mathbf a_1$ and open along
-$\mathbf a_2$. The three nearest-neighbor bond offsets this lattice uses — $(0,0)$, $(1,-1)$,
-$(0,-1)$ in unit-cell coordinates — put *both* of a bulk A atom's non-intracell bonds toward the
-same row ($y-1$), and both of a bulk B atom's toward $y+1$; cutting the open boundary therefore
-removes *both* of a boundary A atom's inter-row bonds at once (coordination 1), not one of two as
-an ordinary zigzag edge would. This is a **bearded/Klein-type termination**, not an ordinary
-zigzag edge, despite an otherwise-honeycomb bulk.
+$\mathbf a_2$. Its three nearest-neighbor bond offsets — $(0,0)$, $(1,-1)$, $(0,-1)$ in unit-cell
+coordinates — point both of a bulk A atom's non-intracell bonds toward the same row, so cutting
+the open boundary leaves a boundary A atom with coordination 1 rather than 2. The edge is
+therefore a **bearded/Klein-type termination**, not an ordinary zigzag edge, despite an
+otherwise-honeycomb bulk.
 
 That termination still supports two near-flat edge bands close to $E=\pm\Delta$, each localized on
 one sublattice at one edge and (because the mass flips sign between spins) on one spin as well.
-These bands sit at $E=\pm\Delta$ *exactly* only at $k=0$ (where the massless edge state is exactly
-single-sublattice, so the diagonal mass term acts on it as a scalar) and stay extremely close to
-$\Delta$ through most of the zone; they are not protected by chiral symmetry of the *massive*
-Hamiltonian itself (the staggered mass commutes, rather than anticommutes, with the sublattice
-operator, so this symmetry argument applies to the massless limit, not the full Hamiltonian) — see
-the script's own docstring for the full, numerically-checked derivation.
+They sit at $E=\pm\Delta$ *exactly* only at $k=0$ and stay extremely close to $\Delta$ through most
+of the zone — the script's own docstring carries the full, numerically-checked derivation.
 
 ### Mapping the local spectral density: `ldos_map(operators=[...])`
 
@@ -37,48 +32,22 @@ operator $O$ instead of the identity, so instead of "how many states" you get "w
 value of $O$ do the states at this site/energy carry." Passing `#!python operators=None` (the
 default) reproduces the plain LDOS map unchanged.
 
-Two different costs are worth keeping separate here. Requesting **multiple operator labels**
-together (as `l0` and `l1` are here) is cheap: internally, all requested labels are evaluated from
-the *same* random-vector propagation, so adding a second or third label doesn't add another
-stochastic run. Requesting operators **at all**, however, is not free relative to a plain LDOS map:
-KITEx dispatches the operator-weighted map as its own separate calculation
-(`calc_ldos_operators()`, distinct from plain `#!python ldos_map()`'s `calc_ldos()`), with its own
-random-vector propagation and its own disorder realization. If you request both a plain map and an
-operator map in the same run, you pay for two independent stochastic calculations, not one shared
-one — and their results are not guaranteed to come from matching disorder/random-vector draws
-unless you control that yourself (e.g. fixed seeds).
+Requesting **multiple operator labels** together (as `l0` and `l1` are here) is cheap: all the
+requested labels are evaluated from the *same* random-vector propagation, so a second or third
+label does not add another stochastic run.
 
 ### Reproducibility: `seed_h`
 
-This script's vacancy placement (`vacancy_concentration > 0`) comes from randomness that, by
-default, KITE draws from the operating system and never records anywhere — so running the script
-twice puts the vacancies at different sites each time, and neither run can be regenerated later.
-`#!python kite.Configuration()` accepts a `seed_h` parameter that fixes this:
-
-``` python
-configuration = kite.Configuration(
-    divisions=[1, 1], length=[lx, ly], boundaries=['periodic', 'open'],
-    is_complex=True, precision=1, spectrum_range=[-4, 4],
-    seed_h=seed_h,   # 987654321 by default here
-)
-```
-
-`seed_h` seeds the Hamiltonian-side randomness — here, which sites the vacancies land on. It gets
-written into the exported HDF5 file (`/Seed0`) and read back by `KITEx`, so as long as the HDF5
-file, decomposition, and build are unchanged, re-running `KITEx` on it puts the vacancies at the
-exact same sites again — this is what makes a clean-vs-vacancy comparison meaningful (the same
-disorder realization every time) rather than comparing against a new random defect pattern on each
-run. Passing `#!python seed_h=0` (KITE's own default) goes back to "don't care" behavior.
-
-The companion `seed_v` (seeding the random probe vectors `#!python ldos_map()` uses internally) is
-deliberately left at its default here: with `vectors=4000`, the stochastic LDOS estimate is already
-well self-averaged, so which particular random vectors were drawn doesn't change the physical
-picture the way which sites got vacancies does — unlike the vacancy positions, there isn't a
-meaningful "same run again" to preserve for `seed_v` in this example. See `#!python
-kite.Configuration`'s entry in [the API reference][configuration] for the full description of both
-parameters, including the current limitation that neither seed makes a plain map and an
-operator-weighted map requested together draw from the same realization (the "Two different costs"
-paragraph above).
+With `vacancy_concentration > 0` the vacancy positions are random, and by default KITE draws that
+randomness from the operating system without recording it anywhere — two runs of the script put
+the vacancies at different sites, and neither can be regenerated later.
+`#!python kite.Configuration()`'s `seed_h` parameter (`987654321` in this script) fixes that: the
+value is written into the exported HDF5 file as `/Seed0` and read back by `KITEx`, so re-running
+`KITEx` on the same file lands the vacancies on the same sites again — which is what makes the
+clean-vs-vacancy comparison a controlled one rather than a comparison against a fresh random
+defect pattern. `#!python seed_h=0`, KITE's own default, means "do not seed". The companion
+`seed_v`, which seeds the random probe vectors, is left at its default here. Both parameters are
+described in [the API reference][configuration].
 
 $O$ itself is never passed as a matrix. It's built the same way `#!python custom_one()`/
 `#!python custom_two()`/`#!python gaussian_wave_packet()` build *their* operators — two steps:
@@ -103,11 +72,9 @@ def register_sz_operators(calculation):
     return ['l0', 'l1']  # hand the label list straight to ldos_map's operators=
 ```
 
-One combined $S_z=\text{diag}(+\tfrac12,+\tfrac12,-\tfrac12,-\tfrac12)$ (uniform across both
-sublattices) would still be a valid registration, but it would sum the two sublattices' opposite
-edge polarizations together at every site and hide the checkerboard/edge pattern this example is
-about — hence two separate labels, `l0` (A-sublattice-only) and `l1` (B-sublattice-only), each
-zero on the sublattice it doesn't cover.
+The labels are kept separate because one combined $S_z$, uniform across both sublattices, would
+sum their opposite edge polarizations at every site and hide the pattern this example is about:
+`l0` covers sublattice A only, `l1` sublattice B only, each zero on the other.
 
 With that registration done, the actual call is the same `#!python ldos_map()` you'd write for a
 plain map, plus the label list:
