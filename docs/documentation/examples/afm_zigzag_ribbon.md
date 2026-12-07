@@ -72,6 +72,12 @@ def register_sz_operators(calculation):
     return ['l0', 'l1']  # hand the label list straight to ldos_map's operators=
 ```
 
+!!! warning "`#!python custom_one_local()` expects a vertex diagonal in the orbital basis"
+
+    $S_z$ is one, and so is each of `l0` and `l1` above. For off-diagonal or velocity vertices use
+    [`#!python custom_one()`][calculation-custom_one] or
+    [`#!python custom_two()`][calculation-custom_two] instead.
+
 The labels are kept separate because one combined $S_z$, uniform across both sublattices, would
 sum their opposite edge polarizations at every site and hide the pattern this example is about:
 `l0` covers sublattice A only, `l1` sublattice B only, each zero on the other.
@@ -200,3 +206,5 @@ gap and edge-band energies before spending time on a full KPM run.
 
 [afm-ribbon-example]: https://github.com/quantum-kite/kite-v2/blob/master/examples/afm_zigzag_ribbon.py
 [configuration]: ../../api/kite.md#configuration
+[calculation-custom_one]: ../../api/kite.md#calculation-custom_one
+[calculation-custom_two]: ../../api/kite.md#calculation-custom_two

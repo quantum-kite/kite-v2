@@ -109,22 +109,32 @@ def test_the_sentinels_agree_with_the_defaults():
         "assigns, so those flags are ignored or the sentinel is used as a value")
 
 
-def test_both_pages_state_the_on_site_hermitian_restriction():
-    """This release supports an on-site Hermitian vertex and nothing else.
+def test_both_pages_state_the_diagonal_vertex_restriction():
+    """What this release documents is a vertex DIAGONAL in the orbital basis.
 
-    An off-diagonal vertex gives <A|delta(E-H)|B>, and an anti-Hermitian one is
-    discarded entirely by the Re projection in store_custom_one_local. Neither is
-    in scope, so neither page may imply otherwise -- advertising a capability the
-    release does not have is the failure this guards.
+    "On-site and Hermitian" is not the right condition and was removed after
+    review (`cmt-physicist`, 2026-12-07): an intra-site S_x built from two
+    sublattices at the same position is on-site and Hermitian yet strictly
+    off-diagonal, and KITEx happily returns non-zero moments for it -- measured
+    mu_1 = 0.0666667, matching <up|H~|dn> exactly. Nor is an anti-Hermitian
+    vertex discarded by the Re projection in store_custom_one_local: that holds
+    for a trace, by cyclicity, but not for a single matrix element, and the
+    measured moments survive in full.
+
+    The restriction worth documenting is DIAGONAL, for a reason anyone can grep:
+    custom_one and custom_two write NumVelocities to HDF5 so KITE-tools knows to
+    keep the imaginary part of a velocity vertex, and custom_one_local writes no
+    such dataset -- so a velocity vertex there runs, produces output, and has the
+    wrong component kept, silently.
     """
     pages = ["docs/api/kite-tools.md",
              "docs/documentation/examples/afm_zigzag_ribbon.md"]
     for page in pages:
         # collapsed, because the phrase wraps differently on the two pages
         text = " ".join((REPO / page).read_text().split())
-        assert re.search(r"on-site,? Hermitian operators?", text), (
-            f"{page} no longer states that custom_one_local's vertex must be an "
-            "on-site Hermitian operator in this release")
+        assert "diagonal in the orbital basis" in text, (
+            f"{page} no longer states that custom_one_local's vertex must be "
+            "diagonal in the orbital basis in this release")
         assert "velocity vertices use" in text, (
             f"{page} no longer points off-diagonal and velocity vertices at "
             "custom_one/custom_two, so the restriction reads as a KITE limitation")
@@ -243,6 +253,10 @@ def test_a_diagonal_vertex_scales_the_local_density(tmp_path):
     # mu_n is even in the on-site sign for even n and odd for odd n, so the two
     # columns are related by that sign times the vertex's own sign: both flip,
     # giving equality on odd n and opposite signs on even n.
+    # NOTE: that parity argument depends on the A/B symmetry of THIS fixture
+    # lattice -- the two sites differing only by the sign of the on-site energy
+    # and of s_z -- not on anything general about custom_one_local. Change the
+    # fixture and this expectation has to be re-derived, not carried over.
     even = np.abs(gamma[0, ::2].real + gamma[1, ::2].real).max()
     assert even < 1e-12, (
         f"the A and B columns are not opposite on even moments (max {even:.2e})")

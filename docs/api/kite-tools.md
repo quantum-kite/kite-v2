@@ -160,6 +160,15 @@ header.
 
 For more details on the type of calculations performed during post-processing, check [Resources][resources] where we discuss our method.
 
+!!! warning "`#!bash --CustomOneLocal` expects a vertex diagonal in the orbital basis"
+
+    `#!python calculation.custom_one_local()` is intended for a vertex that is **diagonal in the
+    orbital basis** -- an on-site operator such as $S_z$ or a sublattice projector. For such a
+    vertex $A|j\rangle = A_{jj}|j\rangle$, so each column of
+    `#!bash custom_one_local.dat` is exactly $A_{jj}$ times the orbital-resolved local density of
+    states at that site. For off-diagonal or velocity vertices use `#!bash --CustomOne` or
+    `#!bash --CustomTwo` instead.
+
 <span id="kite-tools-customone"></span>
 
 !!! info "`#!bash --CustomOne`: why the result can be real even if the vertex "looks" imaginary"
