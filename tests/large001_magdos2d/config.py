@@ -38,7 +38,7 @@ lattice = square_lattice()
 nx = ny = 2
 lx = ly = 512
 N = 4192
-configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=True, precision=1, spectrum_range=[-4.1,4.1])
+configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=True, precision=1, spectrum_range=[-4.1,4.1], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 mod = kite.Modification(magnetic_field = 9)
 calculation.dos(num_points=4096, num_moments=N, num_random=1, num_disorder=1)

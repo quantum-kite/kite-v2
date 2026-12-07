@@ -34,7 +34,7 @@ nx = ny = 2
 lx = ly = 64
 
 mode = "periodic"
-configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=[mode, mode], is_complex=True, precision=0, spectrum_range=[-10, 10])
+configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=[mode, mode], is_complex=True, precision=0, spectrum_range=[-10, 10], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 calculation.dos(num_points=1000, num_moments=64, num_random=1, num_disorder=1)
 kite.config_system(lattice, configuration, calculation, filename="config.h5")

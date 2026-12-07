@@ -36,7 +36,7 @@ lattice = cube()
 nx = 2; ny = 2; nz = 2
 # number of unit cells in each direction.
 lx = 64; ly = 32; lz = 64
-configuration = kite.Configuration(divisions=[nx, ny, nz], length=[lx, ly, lz], boundaries=["periodic", "periodic", "periodic"], is_complex=True, precision=1, spectrum_range=[-6.1,6.1])
+configuration = kite.Configuration(divisions=[nx, ny, nz], length=[lx, ly, lz], boundaries=["periodic", "periodic", "periodic"], is_complex=True, precision=1, spectrum_range=[-6.1,6.1], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 mod = kite.Modification(magnetic_field = 65)
 calculation.dos(num_points=1000, num_moments=16384, num_random=1, num_disorder=1)

@@ -35,7 +35,7 @@ lim     = 0.99
 delta   = lim*2.0/(NPoints - 1)*100*5
 
 configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], 
-    boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-5+delta, 5+delta])
+    boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-5+delta, 5+delta], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 calculation.dos(num_points=NPoints, num_moments=M, num_random=1, num_disorder=1)
 kite.config_system(lattice, configuration, calculation, filename='config.h5')

@@ -33,7 +33,7 @@ Lx=Ly=256
 
 lattice = graphene_initial()
 
-configuration = kite.Configuration(divisions=[nx, ny], length=[Lx, Ly], boundaries=["periodic", "periodic"], is_complex=False, precision=0, spectrum_range=[-energy_scale, energy_scale])
+configuration = kite.Configuration(divisions=[nx, ny], length=[Lx, Ly], boundaries=["periodic", "periodic"], is_complex=False, precision=0, spectrum_range=[-energy_scale, energy_scale], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 calculation.conductivity_optical_nonlinear(num_points=1000, num_moments=32, num_random=1, num_disorder=1, direction='yyy', temperature=0.01)
 kite.config_system(lattice, configuration, calculation, filename='config.h5')

@@ -21,6 +21,7 @@ the seeds set to zero differs by 1.7e-4, which is four orders of magnitude
 above the comparison tolerance of 1e-8 those tests use.
 """
 
+import ast
 import os
 import re
 import shutil
@@ -66,6 +67,44 @@ def test_neither_seed_is_zero(fixture):
             assert value > 0, (
                 f"{fixture.parent.name} sets /{field} to {value}; zero is the "
                 "non-reproducible setting, not a seed")
+
+
+#: Every generator a checked-in fixture is regenerated from. The fixtures above
+#: are what the suite reads today; these are what rewrites them, and a generator
+#: that leaves the seeds at their default puts zero back into the file.
+GENERATORS = sorted((REPO / "tests").glob("*/config.py"))
+
+
+def test_there_are_generators_to_check():
+    assert len(GENERATORS) > 15, (
+        f"only {len(GENERATORS)} generators found; the glob is wrong")
+
+
+@pytest.mark.parametrize("generator", GENERATORS, ids=lambda p: p.parent.name)
+def test_the_generator_seeds_the_configuration_explicitly(generator):
+    """`kite.Configuration` defaults both seeds to 0, which is "do not seed"."""
+    tree = ast.parse(generator.read_text())
+    calls = [node for node in ast.walk(tree)
+             if isinstance(node, ast.Call)
+             and isinstance(node.func, ast.Attribute)
+             and node.func.attr == "Configuration"]
+    assert len(calls) == 1, (
+        f"{generator.parent.name} makes {len(calls)} Configuration calls; this "
+        "check reads exactly one")
+
+    keywords = {kw.arg: kw.value for kw in calls[0].keywords}
+    for field in ("seed_h", "seed_v"):
+        assert field in keywords, (
+            f"{generator.parent.name} leaves {field} at its default; running "
+            "this file rewrites the fixture with an unseeded /Seed field, and "
+            "the run exits 0 either way")
+        value = keywords[field]
+        assert isinstance(value, ast.Constant) and isinstance(value.value, int), (
+            f"{generator.parent.name} sets {field} to something this check "
+            "cannot read as a literal integer")
+        assert value.value > 0, (
+            f"{generator.parent.name} sets {field} to {value.value}; zero is "
+            "the non-reproducible setting, not a seed")
 
 
 def test_zero_still_means_unseeded_in_the_source():

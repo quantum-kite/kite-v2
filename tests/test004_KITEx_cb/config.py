@@ -21,7 +21,7 @@ lattice = cubic()
 nx = ny = nz = 1
 lx = ly = lz = 32
 mode = "periodic"
-configuration = kite.Configuration(divisions=[nx,ny,nz], length=[lx,ly,lz], boundaries=[mode, mode, mode], is_complex=False, precision=1, spectrum_range=[-7,7])
+configuration = kite.Configuration(divisions=[nx,ny,nz], length=[lx,ly,lz], boundaries=[mode, mode, mode], is_complex=False, precision=1, spectrum_range=[-7,7], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 calculation.dos(num_points=1000, num_moments=64, num_random=1, num_disorder=1)
 kite.config_system(lattice, configuration, calculation, filename='config.h5')

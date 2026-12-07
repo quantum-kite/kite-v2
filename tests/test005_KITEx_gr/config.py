@@ -26,7 +26,7 @@ def graphene(onsite=(0, 0)):
 lattice = graphene()
 nx = ny = 2
 lx = ly = 64
-configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-3.1, 3.1])
+configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-3.1, 3.1], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 calculation.conductivity_optical(num_points=1024, num_disorder=1, num_random=1, num_moments=32, direction='yy')
 kite.config_system(lattice, configuration, calculation, filename='config.h5')

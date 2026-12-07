@@ -19,7 +19,7 @@ def square():
 lattice = square()
 nx = ny = 2
 lx = ly = 64
-configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-5, 5])
+configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-5, 5], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 calculation.dos(num_points=1000, num_moments=64, num_random=1, num_disorder=1)
 kite.config_system(lattice, configuration, calculation, filename='config.h5')

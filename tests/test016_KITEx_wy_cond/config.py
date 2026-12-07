@@ -54,7 +54,7 @@ lattice = weyl() # Build the Cubic Lattice with the Hoppings
 # Number of Subdomains (Thread Dependent Scheme)
 nx,ny,nz = 2,2,1
     
-configuration = kite.Configuration(divisions=[nx, ny, nz], length=[L1, L2, L3], boundaries=["periodic", "periodic", "periodic"], is_complex=True, precision=1,spectrum_range=norm_range)
+configuration = kite.Configuration(divisions=[nx, ny, nz], length=[L1, L2, L3], boundaries=["periodic", "periodic", "periodic"], is_complex=True, precision=1,spectrum_range=norm_range, seed_h=1, seed_v=1)
 
 struc_disorder = kite.StructuralDisorder(lattice, concentration=C)
 struc_disorder.add_vacancy('A')
