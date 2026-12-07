@@ -33,10 +33,15 @@
     ---------------------------------------------------------------------
     lx=ly=128 (fixed by explicit request, not chosen for convenience). With this size,
     B_min = Phi_0 / (128 * unit_cell_area) ~= 37.3 (internal units); magnetic_field is
-    chosen close to 10 * B_min, i.e. ~10 flux quanta threading the sample -- enough
-    states per Landau level for reasonably converged statistics while keeping the level
-    spacing coarse enough that only a handful of levels sit inside a modest energy window
-    (the goal here is 5-7 resolved levels total, not a large Landau fan).
+    chosen close to 10 * B_min -- enough states per Landau level for reasonably
+    converged statistics while keeping the level spacing coarse enough that only a
+    handful of levels sit inside a modest energy window (the goal here is 5-7 resolved
+    levels total, not a large Landau fan).
+
+    What the simulation actually sees is the flux per unit cell, f = m / L_y, where m is
+    the integer multiple of B_min that the requested field is quantized to. Here m = 10
+    and L_y = 128, so f = 5/64 of a flux quantum per hexagon and the magnetic length is
+    1.33 a -- the lattice (Hofstadter) regime rather than the continuum Dirac one.
 
     num_moments=512 is deliberately modest -- this example is not trying to resolve fine
     structure between closely-spaced high-index Landau levels, just the first few on each
