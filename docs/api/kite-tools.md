@@ -19,7 +19,7 @@ where archive.h5 is the HDF file that stores the output of KITE. If KITE-tools d
   * Second-order optical conductivity (CondOpt2)
   * Custom rank-one spectral density (CustomOne) -- the energy-resolved density $\mathrm{Tr}[A\,\delta(E-H)]$ of a user-defined `#!python kite.custom.Vertex` operator $A$ from [`#!python calculation.custom_one()`][calculation-custom_one]
   * Custom rank-two Kubo-Bastin response (CustomTwo) -- the Fermi-energy-resolved response reconstructed from the double-Chebyshev moment matrix $\Gamma_{mn}=\mathrm{Tr}[T_m(\hat H)\,B\,T_n(\hat H)\,A]$ of a user-defined vertex pair $A,B$ from [`#!python calculation.custom_two()`][calculation-custom_two]
-  * Custom rank-one local spectral density (CustomOneLocal) -- the same vertex as CustomOne, resolved at each probed cell and orbital rather than traced over the lattice, from [`#!python calculation.custom_one_local()`][calculation-custom_one_local]
+  * Custom rank-one local spectral density (CustomOneLocal) -- the same vertex as CustomOne, evaluated at each probed cell and orbital rather than averaged over the lattice, $\tfrac12\langle j|\{\delta(E-H),A\}|j\rangle$, from [`#!python calculation.custom_one_local()`][calculation-custom_one_local]
   * Real-space LDOS map (LDOSmap) -- the whole-lattice map from [`#!python calculation.ldos_map()`][calculation-ldos_map], with the site coordinates decoded from the flat index
   * Momentum-space spectral map (SpectralMap) -- the k-resolved map from [`#!python calculation.spectral_map()`][calculation-spectral_map], with each k given in both fractional and Cartesian coordinates
   * Wave-packet time series (WavePacket) -- the propagation from [`#!python calculation.gaussian_wave_packet()`][calculation-gaussian_wave_packet], on a physical time axis
@@ -141,7 +141,7 @@ In the table below, we specify the name of the files that are created by KITE-to
 | DC Conductivity                   | `#!bash condDC.dat`          | Fermi energy      | Cond ($Re$)      | Cond ($Im$)      |
 | Second-order optical conductivity | `#!bash nonlinear_cond.dat`  | Frequency         | NL Cond ($Re$)   | NL Cond ($Im$)   |
 | Single-shot DC Conductivity       | `#!bash singleshot_condDC.dat` | Fermi energy    | Cond             |                  |
-| Custom rank-one spectral density   | `#!bash custom_one.dat`      | energy            | $\mathrm{Tr}[A\,\delta(E-H)]$ ($Re$) |      |
+| Custom rank-one spectral density   | `#!bash custom_one.dat`      | energy            | $\tfrac1N\mathrm{Tr}[A\,\delta(E-H)]$ ($Re$) |      |
 | Custom rank-two Kubo-Bastin response | `#!bash custom_two.dat`    | Fermi energy      | response ($Re$)  |                  |
 | Custom rank-one local spectral density | `#!bash custom_one_local.dat` | energy       | one column per probed cell/orbital | |
 | Real-space LDOS map               | `#!bash ldos_map.dat`        | $x$, $y$ (and $z$ in 3D) | orbital   | value, then its standard error |
@@ -162,12 +162,32 @@ For more details on the type of calculations performed during post-processing, c
 
 !!! warning "`#!bash --CustomOneLocal` expects a vertex diagonal in the orbital basis"
 
-    `#!python calculation.custom_one_local()` is intended for a vertex that is **diagonal in the
-    orbital basis** -- an on-site operator such as $S_z$ or a sublattice projector. For such a
-    vertex $A|j\rangle = A_{jj}|j\rangle$, so each column of
-    `#!bash custom_one_local.dat` is exactly $A_{jj}$ times the orbital-resolved local density of
-    states at that site. For off-diagonal or velocity vertices use `#!bash --CustomOne` or
+    `#!python calculation.custom_one_local()` is intended for a vertex that is Hermitian and
+    **diagonal in the orbital basis** -- an on-site operator such as $S_z$ or a sublattice
+    projector. For off-diagonal or velocity vertices use `#!bash --CustomOne` or
     `#!bash --CustomTwo` instead.
+
+<span id="kite-tools-customonelocal"></span>
+
+!!! info "`#!bash --CustomOneLocal`: what each column is, and how it relates to `#!bash --CustomOne`"
+
+    For the vertex above, each column is the local operator-weighted spectral density
+    $f_A(j,E)=\tfrac12\langle j|\{\delta(E-\hat H),A\}|j\rangle$ at the probed orbital $j$,
+    reconstructed with the Jackson kernel. Its units are those of $A$, per eV. It is a quantity
+    **at** one orbital, with the same normalisation as KITE's LDOS -- which integrates to one state
+    per orbital -- and carries no per-cell, per-area or per-volume factor.
+
+    Since $A|j\rangle=A_{jj}|j\rangle$ for a diagonal vertex, every Chebyshev moment, and so the
+    column itself, is exactly $A_{jj}$ times the orbital-resolved local density of states. This is
+    exact at any number of moments, but only against an LDOS reconstructed the same way:
+    `#!bash --LDOS` lets you pick a different kernel and moment count, and dividing by that one
+    does **not** return $A_{jj}$.
+
+    The seeding is a single basis ket, not a stochastic trace, so nothing is averaged over the
+    lattice. `#!bash --CustomOne` is the same quantity averaged over the sample's orbitals, in the
+    same units; for a translationally invariant system, or after disorder averaging, the orbital
+    average of `#!bash custom_one_local.dat` converges to `#!bash custom_one.dat` as the number of
+    random vectors grows.
 
 <span id="kite-tools-customone"></span>
 
@@ -292,6 +312,17 @@ with 200 points, writing each Gamma-contribution to its own file (`#!bash -P 1`)
 
 Reconstructs the `#!python custom_two()` response as a function of Fermi energy over 200
 equidistant points in `#!python [-2, 2]`, at temperature `#!bash 0.01`.
+
+### Example 8
+
+``` bash
+./KITE-tools h5_file.h5 --CustomOneLocal -E -3 3 400
+```
+
+Reconstructs the `#!python custom_one_local()` spectral density over 400 energy points in
+`#!python [-3, 3]`, writing one column per orbital probed when [KITEx][kitex] ran. Which
+orbitals those are is fixed at that point and cannot be changed here; the output file names
+each column's cell and orbital in its own header.
 
 @@include[kite_tools_readme.md](kite_tools_readme.md)
 
