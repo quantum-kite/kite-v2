@@ -102,8 +102,8 @@ The Kane-Mele model[^2] is the honeycomb-lattice $\mathbb Z_2$ topological insul
 copies of the Haldane model**, one per spin, with the intrinsic (next-nearest-neighbor, complex) spin-orbit
 hopping carrying **opposite phase** for the two spins. `#!python examples/kane_mele_spin_hall.py` builds the
 lattice with four sublattices — `Aup, Bup, Adn, Bdn` — where the up-spin block reproduces the
-[documented Haldane example][haldane-example] exactly (NNN phase $+i$ on A–A) and the down-spin block is its
-complex conjugate ($-i$ on A–A). Nearest-neighbor charge hopping is $-t$ and spin-diagonal, with no spin-flip
+[documented Haldane example][haldane-example] exactly — next-nearest-neighbour amplitude $-i\,t_2$ on A–A over
+the bonds $[1,0]$, $[0,-1]$, $[-1,1]$ — and the down-spin block is its complex conjugate ($+i\,t_2$ on A–A). Nearest-neighbor charge hopping is $-t$ and spin-diagonal, with no spin-flip
 term. Parameters: $t=1$, $t_2=0.15$, on a $64\times64$ lattice with 256 moments.
 
 The opposite SOC sign per spin is what distinguishes Kane-Mele (a $\mathbb Z_2$ insulator with quantized *spin*

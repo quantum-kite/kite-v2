@@ -105,6 +105,9 @@ The example uses the Haldane model[^3] — a **single-spin** Chern insulator —
 construction of the [spin Hall page][custom-vertex-example]. On the honeycomb lattice with two sublattices A/B,
 nearest-neighbour hopping is $-t$ and the next-nearest-neighbour hopping carries a complex Haldane phase, $+\phi$
 on the A–A bonds and $-\phi$ on the B–B bonds, with $t_2=t/3$, $\phi=\pi/2$, $\delta=0$ (no Semenoff mass).
+At $\phi=+\pi/2$ the stored amplitude is $+i\,t_2$ on A–A over the bonds $[1,0]$, $[0,-1]$, $[-1,1]$ — the
+*conjugate* of the assignment on the [Haldane page][haldane-example], which is why the Chern number quoted
+below is $C=-1$ here and $+1$ there. Neither page is wrong; they build mirror-image crystals.
 
 **The bulk gap is $|E|<1$, not $\sqrt3$.** The local Dirac-point mass is $3\sqrt3\,t_2\sin\phi=\sqrt3\approx1.73$,
 but the lattice model's actual (smaller) *indirect* band gap — verified numerically to 10 significant figures
@@ -167,6 +170,7 @@ prediction $-C/(2\pi)=0.1592$ for $C=-1$ — agreement to **~1%**.
 [calculation-custom_one]: ../../api/kite.md#calculation-custom_one
 [calculation-custom_two]: ../../api/kite.md#calculation-custom_two
 [custom-vertex-example]: custom_vertex_operators.md
+[haldane-example]: haldane.md
 [haldane-om-example]: https://github.com/quantum-kite/kite-v2/tree/master/examples/haldane_orbital_magnetization.py
 [sim-rank-one]: https://github.com/quantum-kite/kite-v2/tree/master/Src/Simulation/Custom/SimulationRankOne.cpp
 [kite-tools-customone]: ../../api/kite-tools.md#kite-tools-customone

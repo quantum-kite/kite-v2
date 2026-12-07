@@ -55,6 +55,16 @@ def haldane(onsite=(0, 0), t=1):
     return lat
 ```
 
+The next-nearest-neighbour amplitude above is $-i\,t_2$ on A–A, over the bonds $[1,0]$, $[0,-1]$ and
+$[-1,1]$, with its complex conjugate on B–B. Both halves of that sentence are load-bearing: storing
+$-i\,t_2$ on the *other* three next-nearest-neighbour vectors gives the conjugate model instead. Together
+with KITE's row=`#!python from_sub`/col=`#!python to_sub` hopping sense (see
+[`#!python hamiltonian_k`][kite-visualize]'s docstring), this fixes which of the two mirror-image Haldane
+crystals these calls build, and hence the sign of the Chern number: the filled band here has $C=+1$.
+The conjugate assignment, $+i\,t_2$ on the same bonds, is a different crystal with every chiral quantity
+reversed — not the same model relabelled. The orbital-magnetization example
+[builds that one][orbital-magnetization-example].
+
 ## KITEx part
 ### Settings
 The following explains the steps to calculate the Hall conductivity.
@@ -174,3 +184,5 @@ In the present case, where we primarily wanted to see the quantum anomalous Hall
 [getting_started]: ../index.md
 [settings]:../settings.md
 [calculation]: ../../api/kite.md#calculation
+[kite-visualize]: ../../api/kite.md#kitevisualize
+[orbital-magnetization-example]: orbital_magnetization.md

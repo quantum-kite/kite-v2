@@ -68,8 +68,16 @@
     spin-diagonal charge hopping; the next-nearest-neighbour hopping carries the
     complex Haldane phase, +phi on the A-A bonds and -phi on the B-B bonds. We
     use t2 = t/3 and the canonical flux phi = pi/2, kept EXPLICIT here because it
-    is a genuine tunable of the Haldane construction (unlike kane_mele_spin_hall.py,
-    which hardcodes the equivalent +/- i on the NNN bonds, i.e. phi = pi/2 too).
+    is a genuine tunable of the Haldane construction. At phi = +pi/2 the stored
+    amplitude is +i*t2 on A-A over the bonds [1,0], [0,-1], [-1,1], and its
+    conjugate on B-B.
+
+    dos_dccond_haldane.py and the up-spin block of kane_mele_spin_hall.py
+    hardcode -i*t2 on those same A-A bonds. That is the CONJUGATE assignment,
+    not the same one: the two are mirror-image crystals with opposite Chern
+    number, so this example has C = -1 while those have C = +1 (measured with a
+    Fukui-Hatsugai-Suzuki count on a 48x48 mesh). Each file is self-consistent;
+    do not carry a sign from one page to the other.
 
     The two Dirac points acquire opposite-sign Haldane masses of magnitude
     3*sqrt(3)*t2*sin(phi); a sublattice on-site asymmetry delta (onsite=(delta,-delta))
