@@ -126,11 +126,27 @@ b1, b2 = lattice.reciprocal_vectors()
 nx = 1
 ny = 1
 
-emin, emax = -7.61, 7.61
-scale_a = (emax - emin) / 2
-
-emin -= np.abs(disorder_strength)
-emax += np.abs(disorder_strength)
+# spectrum_range has to enclose the *disordered* spectrum with room to spare.
+# Too narrow and the Chebyshev recursion diverges while the run still exits 0,
+# so the margin below is declared rather than left to chance.
+#
+# Clean band edges: the nearest-neighbour term gives +-3|t|, and the spin-orbit
+# couplings are meV against an eV bandwidth, so they move the edge by less than
+# a part in a thousand. Scanning the Brillouin zone with kite.bounds puts the
+# edges at +-7.521 eV, which is 3|t| to every digit printed.
+#
+# Disorder: KITE's uniform draw is mean + sqrt(3)*sigma*(2U-1), so its
+# half-width is sqrt(3)*sigma. sigma is set to disorder_strength/sqrt(3) above,
+# which makes the widest on-site shift exactly |disorder_strength|.
+#
+# The previous version of this file asked for +-7.61 and then widened by the
+# disorder, which left no margin at all: had the clean spectrum really reached
+# 7.61, the disordered edge would have landed on |E| = 1 exactly. It passed
+# only because 7.61 happens to overshoot the true 7.521 by about one per cent --
+# an accident, not a margin.
+spectrum_margin = 0.05
+spectrum_half = (3 * np.abs(t) + np.abs(disorder_strength)) * (1 + spectrum_margin)
+emin, emax = -spectrum_half, spectrum_half
 
 configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=True, precision=1, spectrum_range=[emin, emax], seed_h=1, seed_v=1)
 
