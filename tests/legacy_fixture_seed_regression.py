@@ -72,7 +72,10 @@ def test_neither_seed_is_zero(fixture):
 #: Every generator a checked-in fixture is regenerated from. The fixtures above
 #: are what the suite reads today; these are what rewrites them, and a generator
 #: that leaves the seeds at their default puts zero back into the file.
-GENERATORS = sorted((REPO / "tests").glob("*/config.py"))
+#: config.py is the usual name, but test017 ships a second generator
+#: (config_sym.py) for the unshifted half of its comparison, and it was
+#: missed while the glob asked for config.py exactly.
+GENERATORS = sorted((REPO / "tests").glob("*/config*.py"))
 
 
 def test_there_are_generators_to_check():

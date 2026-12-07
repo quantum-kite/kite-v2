@@ -31,7 +31,7 @@ lx = ly = 512
 M = 128
 NPoints = 1000
 
-configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-5, 5])
+configuration = kite.Configuration(divisions=[nx, ny], length=[lx, ly], boundaries=["periodic", "periodic"], is_complex=False, precision=1, spectrum_range=[-5, 5], seed_h=1, seed_v=1)
 calculation = kite.Calculation(configuration)
 calculation.dos(num_points=NPoints, num_moments=M, num_random=1, num_disorder=1)
 kite.config_system(lattice, configuration, calculation, filename='config_sym.h5')
