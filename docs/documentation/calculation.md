@@ -1,7 +1,7 @@
 The [`#!python kite.Calculation`][calculation] object contains the information required to calculate desired quantities, i.e. the *target functions*.
 Key parameters of the calculation are included here, such as the Chebyshev expansion order and number of disorder realizations.
 These are used by [KITEx] to calculate the spectral coefficients. Subsequently, 
-at the post-processing stage, [KITE-tools][kitetools] can be used, e.g. to reconstruct the full energy dependence of the desired target function (see [Workflow][Workflow]).
+at the post-processing stage, [KITE-tools][kitetools] can be used, e.g. to reconstruct the full energy dependence of the desired target function (see [Workflow][workflow]).
 The parameters given in the [Examples] are optimized for relatively small systems and are therefore ideal to run KITE with a standard desktop computer or laptop.
 
 The target functions currently available are:

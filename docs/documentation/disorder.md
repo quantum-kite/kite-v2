@@ -410,6 +410,7 @@ with the resulting density of states:
 [configuration-prec]:  ../api/kite.md#configuration-prec
 [configuration-div]:  ../api/kite.md#configuration-div
 [configuration-bound]:  ../api/kite.md#configuration-bound
+[kitex]:  ../api/kitex.md
 [configuration-leng]:  ../api/kite.md#configuration-leng
 [configuration-type]:  ../api/kite.md#configuration-type
 [configuration-custom_pot]:  ../api/kite.md#configuration-custom_pot

@@ -56,6 +56,7 @@ These are pure-KITE scripts (using `kite.lattice.Lattice`, `python/kite/lattice.
 | --- | --- |
 | `hbn_optcond2_vacancies.py` | **Second-order (nonlinear)** optical conductivity σ<sub>xxy</sub> of hexagonal boron nitride with vacancy disorder — not the ordinary linear σ<sub>ab</sub>(ω) computed elsewhere in this table. The gapped honeycomb (hBN) lattice is essential, not incidental: its onsite A/B potential breaks inversion symmetry, which is required for this third-rank response to be nonzero at all. See the docstring in the script itself for what its `special=1` flag actually skips in the C++ core. |
 | `optcond_t_symmetric_cubic_weyl_sm.py` | Linear optical conductivity (\(\sigma_{xx}\)) of the T-symmetric cubic Weyl semimetal; a heavily-parallelized example. See also the [Optical Conductivity write-up][optical-conductivity-example]. |
+| `dccond_graphene_magnetic_field.py` | DOS and Hall (`xy`) DC conductivity of graphene threaded by a real, Peierls-substituted magnetic field (`kite.Modification(magnetic_field=...)`) — a Landau-level / Hofstadter-type calculation on 128×128 unit cells with periodic boundaries and weak uniform on-site disorder on both sublattices. The lattice is dimensionless (`a = t = 1`), unlike `dos_graphene.py`; the quantity that carries the physics is the flux per unit cell, here 10/128 of a flux quantum. Post-process with `../build/KITE-tools ... --DOS --CondDC -F -4 4 400`. |
 | `dccond_phosphorene.py` | Single-shot DC conductivity (`xx`/`yy`) of bilayer phosphorene. See the [in-depth Phosphorene write-up][phosphorene-example]. |
 | `weyl_lt.py` | The same Weyl-semimetal optical-conductivity calculation as `optcond_t_symmetric_cubic_weyl_sm.py`, built using KITE's own `kite.lattice.Lattice` API rather than pybinding — compare directly against `pybinding/weyl_pb.py`. |
 
@@ -94,7 +95,7 @@ These are pure-KITE scripts (using `kite.lattice.Lattice`, `python/kite/lattice.
 
 | Script | What it demonstrates |
 | --- | --- |
-| `spin_precession_simple.py` | The simplest possible introduction to `calculation.gaussian_wave_packet()`: textbook Larmor precession of a spin-1/2 in a uniform transverse field (a toy on-site coupling, not a simulated electromagnetic field — see the script's docstring), on a plain square lattice with no other physics. Matches the exact analytic solution to machine precision (~1e-13) over more than one full period, with zero dephasing (the coupling is k-independent). See the [in-depth write-up][time-evolution-example]. |
+| `spin_precession_simple.py` | The simplest possible introduction to `calculation.gaussian_wave_packet()`: textbook Larmor precession of a spin-1/2 in a uniform transverse field (a toy on-site coupling, not a simulated electromagnetic field — see the script's docstring), on a plain square lattice with no other physics. Matches the exact analytic solution to machine precision (~1e-13) over more than one full period, with zero dephasing (the coupling is k-independent). Post-process with `spin_precession_simple_process.py`. See the [in-depth write-up][time-evolution-example]. |
 
 **Custom local potential**
 
@@ -105,9 +106,18 @@ These are pure-KITE scripts (using `kite.lattice.Lattice`, `python/kite/lattice.
 **Utility / plotting helper scripts**
 
 The folder also contains a handful of non-calculation helper scripts that are not examples in their own
-right: `process_cond.py` and `process_statistics.py`
-(post-processing helpers used by some of the scripts above), plus
+right: `process_cond.py`, `process_statistics.py`, `process_arpes.py` and `process_single_shot.py`
+(post-processing helpers used by some of the scripts above — `process_arpes.py` reads the spectral
+function written by the `arpes_*.py` scripts, `process_single_shot.py` the single-shot DC
+conductivity, which needs no KITE-tools pass), plus
 `myaux.py`, `kite_style.py`, and `kite.mplstyle` (shared plotting/style helpers).
+
+One further script is a test companion rather than an example: `graphene_custom_two_xx_check.py`
+runs plain graphene through both `conductivity_dc(direction='xx')` and the generic
+`custom_two([vx, vx])` machinery in a single KITEx run, so the two reconstructions of the same
+longitudinal conductivity come from an identical Hamiltonian. It is deliberately small and cheap —
+it exists to support `tests/custom_two_same_vertex_sign_regression.py`, not to produce a
+publication-quality curve.
 
 ## `examples/pybinding/*.py`
 

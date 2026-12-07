@@ -8,6 +8,16 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- The documentation catalogue and its cross-references. Five shipped scripts were missing from
+  `examples/README.md` — which is also the *Additional examples* page, through a symlink — so
+  they were invisible to anyone browsing the documentation: `dccond_graphene_magnetic_field.py`
+  now has a catalogue entry, `spin_precession_simple_process.py` is named on the row of the
+  example it post-processes, and `process_arpes.py`, `process_single_shot.py` and the test
+  companion `graphene_custom_two_xx_check.py` are described in the helper-script section. Four
+  reference-style links resolved to nothing and rendered as raw bracket text while the strict
+  build stayed green (`api/kite.md`, `documentation/calculation.md`, `documentation/disorder.md`),
+  and the spectral-function page sent readers to a personal fork for a script that ships here.
+
 - `#!python calculation.custom_one_local()` seeded the wrong site. The index it built for the
   starting ket used the local, ghost-padded extent of the first direction as the orbital
   stride, where the global cell count was wanted, so on a lattice with more than one orbital
