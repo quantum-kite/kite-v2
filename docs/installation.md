@@ -9,6 +9,23 @@ Thus, feel free to contact any of our team members if you have any queries (cont
 
 In what follows, we provide detailed installation instructions and additional tips for both Linux and MAC users. 
 
+## Pick your route
+
+Find your platform in the table and follow **only** that section. No route is a prerequisite
+for another, and none of them needs a step from any of the others.
+
+| You are on | Follow | What it is |
+|---|---|---|
+| Ubuntu or Debian | [§2.1][ubuntu_section] | `apt` provides everything KITE needs |
+| macOS with Homebrew | [§2.2][homebrew_section] | general recipe, tested on several Macs |
+| macOS with MacPorts | [§2.3][macports_recipe] | the exact commands of a build verified end to end |
+| Linux or macOS, wanting reproducibility | [§2.4][conda_section] | one environment file; CI-verified on both |
+| Windows, or no wish to hunt dependencies | [§6][docker_section] | the only supported route on Windows |
+
+Whichever route you take, it continues at [§3][kitex_kitetools] to build and
+[§4][test_kite] to check the build. If something fails, [§5][common_issues] lists the
+causes that come up in practice.
+
 ## 1. Download KITE
 
 First download the source code from our official repository on GitHub [repository][repository]:
@@ -18,8 +35,9 @@ git clone https://github.com/quantum-kite/kite-v2.git
 ```
 
 !!! info
-   
-    Git's installation process for Mac users is outlined in section 2.2.
+
+    On macOS, `#!bash git` comes with the Xcode command-line tools
+    (`#!bash xcode-select --install`), and your package manager installs it too.
 
 
 ## 2. Get dependencies
@@ -94,7 +112,7 @@ The *Xcode* command-line tools from Apple Developer are required.  Install these
 xcode-select --install
 ```
 
-KITE requires an open-source software package management system like [Homebrew][homebrew] or [MacPorts][ports]. We provide here step-by-step instructions for Homebrew (pointers for MacPorts users are given below). To install HomeBrew, run the following command in the terminal and follow the subsequent instructions provided by software:
+KITE requires an open-source software package management system. This section is the Homebrew recipe, step by step. To install Homebrew, run the following command in the terminal and follow the subsequent instructions provided by software:
 
 ``` bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -113,7 +131,7 @@ Now **close** the terminal window, and open a **new terminal** window.
     1.  The default directory for Homebrew is */usr/local/bin/*.
         Correct this path if Homebrew was installed in a different directory
     
-    2.  In the following sections, replace **n** with the version of gcc installed by Homebrew as given by `#!bash brew info gcc`.
+    2.  In the commands below, replace **n** with the version of gcc installed by Homebrew as given by `#!bash brew info gcc`.
 
 
 The hierarchical Data Format (*HDF5*) is used to store the inputs/outputs of the program. Install *HDF5* from source, _whilst enforcing the C++17 standard_, using:
@@ -121,14 +139,6 @@ The hierarchical Data Format (*HDF5*) is used to store the inputs/outputs of the
 ``` bash
 HOMEBREW_CC=gcc-n HOMEBREW_CXX=g++-n HOMEBREW_CXXFLAGS="-std=c++17" brew install hdf5 --build-from-source
 ```
-
-!!! info
-    
-    [MacPorts][ports] users can use the following command:
-
-    ``` bash
-    sudo port -v install hdf5 +gcc-n +cxx +hl configure.ldflags="-stdlib=libstdc++" configure.cxx_stdlib="libstdc++" configure.cxxflags="-std=c++17" 
-    ```
 
 Install CMake, Python, and FFTW3:
 
@@ -181,10 +191,10 @@ where **n** is the gcc version installed by Homebrew (as given by `#!bash brew i
 
 !!! success "Tested end-to-end"
 
-    Unlike the general recipe above, the steps below are the exact commands used to build and run KITE
+    The steps below are the exact commands used to build and run KITE
     successfully on a Mac (Apple Silicon, MacPorts 2.11.3) — including generating a config file, running
-    [KITEx][kitex], and post-processing with [KITE-tools][kitetools]. If you use MacPorts rather than
-    Homebrew, this path is the safer bet.
+    [KITEx][kitex], and post-processing with [KITE-tools][kitetools]. If you use MacPorts, this is the
+    route to follow.
 
 Install a real GCC (not Apple Clang, which is what the plain `#!bash gcc`/`#!bash g++` commands actually
 invoke on macOS, and which lacks the `#!bash omp.h` header needed for OpenMP):
@@ -234,7 +244,7 @@ deprecation warnings (safe to ignore, as noted in Section 3).
 
 !!! note "Linux/macOS only — see [Docker][docker_section] on Windows"
 
-    This is intended to sidestep the dependency-hunting issues in sections 2.1–2.3 above (compiler/HDF5
+    This route sidesteps the dependency-hunting that a package manager involves (compiler/HDF5
     ABI mismatches, hunting down FFTW3's three separate precision packages, Eigen version drift), and is
     the recommended starting point if you want to avoid those. It's CI-verified end-to-end on both
     `ubuntu-latest` and `macos-latest`. A native (non-Docker) Windows/MSVC build is not supported — MSVC
@@ -608,6 +618,7 @@ do not rebuild the image.
 [homebrew_section]: #22-for-mac-os-x-users
 [macports_recipe]: #23-verified-macports-recipe
 [fftw3_common_issue]: #52-fftw3-not-found-or-only-some-precisions-found
+[common_issues]: #5-common-issues
 [fftw3_precision_limits]: documentation/code_structure.md#fftw3-precision-limits
 
 
