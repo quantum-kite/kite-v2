@@ -8,6 +8,15 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- `#!python kite.visualize.hamiltonian_k()` refused a two-dimensional lattice written with an
+  explicit third component. Declaring `#!python a1=[x, y, 0]` rather than `#!python a1=[x, y]`
+  is a form the rest of KITE accepts, and several shipped models use it, but the preview
+  Hamiltonian zero-padded only the sublattice offset and never the bond vector, so it raised
+  `#!python ValueError` instead of returning `#!python H(k)`. It took
+  `#!python kite.bounds.estimate_bounds()` down with it, which is the function that keeps a
+  user off a too-narrow `#!python spectrum_range` — the setting that makes the recursion
+  diverge while the run still exits 0. Either declaration now gives the same `#!python H(k)`.
+
 - The documentation catalogue and its cross-references. Five shipped scripts were missing from
   `examples/README.md` — which is also the *Additional examples* page, through a symlink — so
   they were invisible to anyone browsing the documentation: `dccond_graphene_magnetic_field.py`

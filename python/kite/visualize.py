@@ -427,19 +427,28 @@ def hamiltonian_k(lattice, k):
         d_b = np.asarray(lattice.sublattices[hop.to_sub].position, dtype=float)
         for term in hop.terms:
             R_cartesian = np.asarray(term.relative_index, dtype=float) @ vectors_matrix
-            # Sublattice positions may carry more components than the lattice vectors do
-            # (e.g. a buckled monolayer like phosphorene, where each site has an
-            # out-of-plane z-offset with no corresponding periodic direction / reciprocal
-            # k-component). R_cartesian is zero-padded to match d_b - d_a's dimensionality
-            # (translating by a whole lattice vector never changes an out-of-plane offset),
-            # then the dot product with k is truncated to k's own length -- k has no
-            # component along a non-periodic direction, so that part of the position
-            # difference simply contributes no phase (same top-down-projection convention
-            # used by plot_unit_cell for buckled lattices).
+            # The bond vector and the sublattice offset need not carry the same
+            # number of components, and either one can be the longer.
+            #
+            # Positions longer than the lattice vectors is the buckled monolayer
+            # (phosphorene and the like): each site has an out-of-plane z-offset
+            # with no corresponding periodic direction or reciprocal k-component.
+            # Lattice vectors longer than the positions is the opposite habit --
+            # a two-dimensional lattice written with an explicit third component
+            # set to zero, which is how several of the shipped models declare it.
+            #
+            # Zero-padding whichever is shorter is right in both cases: a missing
+            # component is a direction the vector does not extend along, and
+            # translating by a whole lattice vector never changes an out-of-plane
+            # offset. The dot product with k is then truncated to k's own length,
+            # since k has no component along a non-periodic direction, so that
+            # part of the position difference simply contributes no phase (the
+            # same top-down-projection convention plot_unit_cell uses).
             diff = d_b - d_a
-            pad = len(diff) - len(R_cartesian)
-            if pad > 0:
-                R_cartesian = np.concatenate([R_cartesian, np.zeros(pad)])
+            width = max(len(diff), len(R_cartesian))
+            R_cartesian = np.concatenate(
+                [R_cartesian, np.zeros(width - len(R_cartesian))])
+            diff = np.concatenate([diff, np.zeros(width - len(diff))])
             total = R_cartesian + diff
             phase = np.exp(1j * np.dot(k, total[:len(k)]))
             H0[term.from_id, term.to_id] += t * phase

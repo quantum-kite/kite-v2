@@ -113,6 +113,40 @@ def unpaired_lattice():
     return lat
 
 
+def padded_lattice(components):
+    """The same square lattice, declared with 2- or with 3-component vectors.
+
+    Writing a two-dimensional lattice with an explicit third component set to
+    zero is a form the rest of KITE accepts, and several shipped models use it
+    (tests/test013_KITEx_km_arpes/config.py among them). hamiltonian_k used to
+    zero-pad only the bond vector up to the sublattice offset, never the other
+    way round, so this declaration raised ValueError instead of building H(k) --
+    and took kite.bounds.estimate_bounds down with it, which is the function
+    that keeps a user off the spectrum_range trap in the first place.
+    """
+    tail = [0.0] if components == 3 else []
+    lat = latt.Lattice(a1=[1.0, 0.0] + tail, a2=[0.0, 1.0] + tail)
+    lat.add_sublattices(("A", [0.1, 0.2], 0.0), ("B", [0.4, 0.7], 0.0))
+    lat.add_one_hopping([0, 0], "A", "B", 0.37 + 0.23j)
+    lat.add_one_hopping([1, 0], "A", "A", -1.0)
+    return lat
+
+
+def check_padding_is_symmetric(k):
+    """A trailing zero in the lattice vectors must not change H(k)."""
+    try:
+        H2 = visualize.hamiltonian_k(padded_lattice(2), k)
+        H3 = visualize.hamiltonian_k(padded_lattice(3), k)
+    except ValueError as error:
+        print(f"[FAIL] trailing-zero lattice vectors: {error}")
+        return False
+    diff = np.max(np.abs(H2 - H3))
+    passed = diff < 1e-12
+    print(f"[{'PASS' if passed else 'FAIL'}] trailing-zero lattice vectors: "
+          f"2-component vs 3-component = {diff:.3e}")
+    return passed
+
+
 def check(name, lattice, k):
     H_viz = visualize.hamiltonian_k(lattice, k)
     H_ref = config_system_hamiltonian_k(lattice, k)
@@ -130,6 +164,7 @@ def main():
         check("weyl (paired, row/col only)", weyl_lattice(t=1.0), [0.3, 0.7, 1.1]),
         check("unpaired complex hopping (row/col AND phase)",
               unpaired_lattice(), [0.3, 0.7]),
+        check_padding_is_symmetric([0.3, 0.7]),
     ]
     if not all(results):
         raise SystemExit(
