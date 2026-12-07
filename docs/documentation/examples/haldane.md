@@ -15,6 +15,16 @@ _The full script for this example can be found [here](https://github.com/quantum
 ### Lattice
 Let us begin with the definition of the Hamiltonian for the case of purely imaginary next-nearest-neighbor hoppings:
 
+The next-nearest-neighbour amplitude below is $-i\,t_2$ on A–A, over the bonds $[1,0]$, $[0,-1]$ and
+$[-1,1]$, with its complex conjugate on B–B. Both halves of that sentence are load-bearing: the same
+amplitude on the *other* three next-nearest-neighbour vectors gives the conjugate model instead. Together
+with KITE's row=`#!python from_sub`/col=`#!python to_sub` hopping sense (see
+[`#!python hamiltonian_k`][kite-visualize]'s docstring), this fixes which of the two mirror-image Haldane
+crystals these calls build, and hence the sign of the Chern number: the filled band here carries $C=+1$,
+the sign of the $\sigma_{xy}=+1\,e^2/h$ plateau computed further down. The conjugate assignment,
+$+i\,t_2$ on the same bonds, is an equally valid Haldane model with $C=-1$; the
+[orbital-magnetization example][orbital-magnetization-example] uses that one.
+
 ``` python linenums="1"
 def haldane(onsite=(0, 0), t=1):
     """Return lattice specification for Haldane model"""
@@ -54,16 +64,6 @@ def haldane(onsite=(0, 0), t=1):
     )
     return lat
 ```
-
-The next-nearest-neighbour amplitude above is $-i\,t_2$ on A–A, over the bonds $[1,0]$, $[0,-1]$ and
-$[-1,1]$, with its complex conjugate on B–B. Both halves of that sentence are load-bearing: storing
-$-i\,t_2$ on the *other* three next-nearest-neighbour vectors gives the conjugate model instead. Together
-with KITE's row=`#!python from_sub`/col=`#!python to_sub` hopping sense (see
-[`#!python hamiltonian_k`][kite-visualize]'s docstring), this fixes which of the two mirror-image Haldane
-crystals these calls build, and hence the sign of the Chern number: the filled band here has $C=+1$.
-The conjugate assignment, $+i\,t_2$ on the same bonds, is a different crystal with every chiral quantity
-reversed — not the same model relabelled. The orbital-magnetization example
-[builds that one][orbital-magnetization-example].
 
 ## KITEx part
 ### Settings
