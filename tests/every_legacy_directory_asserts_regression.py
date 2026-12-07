@@ -21,26 +21,71 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 TESTS = REPO / "tests"
 
-#: The directories tests/start_tests.sh loops over.
-LEGACY = sorted(p for p in TESTS.glob("test0*") if p.is_dir())
+DRIVER = (TESTS / "start_tests.sh").read_text()
+
+#: Every regression directory in the tree. A directory is one of these exactly
+#: when it carries a test.sh -- the same rule the driver uses, so the two
+#: cannot drift apart. `fixtures/` and `__pycache__` have none and are support
+#: material, not regressions.
+LEGACY = sorted(p for p in TESTS.iterdir()
+                if p.is_dir() and (p / "test.sh").exists())
+
+#: Directories the driver reaches, names, and declines to run, each with the
+#: reason printed. They are not skipped: being unrunnable is reported, because
+#: a directory left out of the glob is indistinguishable from one that passed.
+DECLARED_UNRUNNABLE = ("test_11", "tools_test_01")
+
+#: Of those, the ones that have a test.py to check. The declared-unrunnable
+#: ones do not, which is part of why they cannot run.
+RUNNABLE = [p for p in LEGACY if p.name not in DECLARED_UNRUNNABLE]
 
 
-def test_the_driver_still_loops_over_these():
-    driver = (TESTS / "start_tests.sh").read_text()
-    assert re.search(r"for\s+i\s+in\s+test0\*", driver), (
-        "start_tests.sh no longer loops over test0*; this guard is watching the "
-        "wrong set")
-    assert len(LEGACY) > 15, f"only {len(LEGACY)} directories found"
+def test_the_driver_reaches_every_directory_not_just_test0():
+    """The loop used to be `for i in test0*`, which missed seven directories."""
+    assert not re.search(r"for\s+i\s+in\s+test0\*", DRIVER), (
+        "start_tests.sh is back to looping over test0* only, which leaves the "
+        "large* directories, test_11 and tools_test_01 unreachable")
+    assert re.search(r"test\.sh", DRIVER), (
+        "start_tests.sh no longer selects directories by their test.sh; this "
+        "guard and the driver have to agree on what a regression directory is")
+    assert len(LEGACY) > 20, f"only {len(LEGACY)} directories found"
 
 
-@pytest.mark.parametrize("directory", LEGACY, ids=lambda p: p.name)
+@pytest.mark.parametrize("name", DECLARED_UNRUNNABLE)
+def test_an_unrunnable_directory_is_named_with_its_reason(name):
+    """Unrunnable is a statement the driver has to make out loud."""
+    assert (TESTS / name).is_dir(), (
+        f"{name} is declared unrunnable but is not in the tree; drop the "
+        "declaration rather than leaving it to describe nothing")
+    assert name in DRIVER, (
+        f"{name} is no longer named in start_tests.sh, so the driver either "
+        "runs it silently or skips it silently")
+    block = DRIVER.split(name, 1)[1]
+    reason = block.split("::", 1)[0].split(";;", 1)[0]
+    assert len(reason.strip()) > 40, (
+        f"start_tests.sh names {name} without saying why it cannot run")
+
+
+def test_nothing_is_quietly_dropped():
+    """Every directory is either runnable or declared, never neither."""
+    for directory in LEGACY:
+        runnable = directory.name not in DECLARED_UNRUNNABLE
+        has_test = (directory / "test.py").exists()
+        assert runnable == has_test, (
+            f"{directory.name} has test.py={has_test} but is "
+            f"{'not ' if runnable else ''}declared unrunnable; a directory "
+            "without a test.py can only ever report success, so it has to be "
+            "declared")
+
+
+@pytest.mark.parametrize("directory", RUNNABLE, ids=lambda p: p.name)
 def test_the_directory_has_a_test(directory):
     assert (directory / "test.py").exists(), (
         f"{directory.name} has no test.py, so running it can only ever report "
         "success")
 
 
-@pytest.mark.parametrize("directory", LEGACY, ids=lambda p: p.name)
+@pytest.mark.parametrize("directory", RUNNABLE, ids=lambda p: p.name)
 def test_the_test_can_report_both_verdicts(directory):
     text = (directory / "test.py").read_text()
     # Matched loosely: several of these print "OK " with a trailing space, or
@@ -51,7 +96,7 @@ def test_the_test_can_report_both_verdicts(directory):
             "distinguish a pass from a failure")
 
 
-@pytest.mark.parametrize("directory", LEGACY, ids=lambda p: p.name)
+@pytest.mark.parametrize("directory", RUNNABLE, ids=lambda p: p.name)
 def test_the_quick_path_runs_the_test(directory):
     """A test.py that the driver never calls is the same as no test."""
     script = (directory / "test.sh").read_text()

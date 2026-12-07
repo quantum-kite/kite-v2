@@ -110,7 +110,10 @@ tests/fixtures/*.dat
 tools/tests/test*/log*
 tests/tools_test*/log*
 
-tests/*/log_config
+# Run logs the regression scripts write beside their directory. log_config
+# was listed on its own; the drivers also write log_KITEx, log_tools and
+# the post-processing logs, none of which is input to anything.
+tests/*/log_*
 # add .pdf files
 *.pdf
 
