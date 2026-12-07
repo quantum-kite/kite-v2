@@ -65,17 +65,17 @@ $$
 
 ## Dirac-delta Function
 
-: An order-$M$ expansion (regularized by the Jackson kernel) produces a Gaussian approximation of $\delta(\lambda\!-\!\mathcal{H})$ endowed by a width $\sigma_{\lambda}\!\approx\!\delta \varepsilon\,\pi/M$ in $\lambda$[^2][^7]. 
+: An order-$M$ expansion (regularized by the Jackson kernel) produces a Gaussian approximation of $\delta(\lambda\!-\!\mathcal{H})$ whose width in $\lambda$ is $\sigma_{\lambda}\!\approx\!\delta\varepsilon\,(\pi/M)\sqrt{1-\tilde\lambda^{2}}$, where $\tilde\lambda$ is the rescaled energy[^2][^7]. The resolution is therefore not uniform: $\delta\varepsilon\,\pi/M$ is the band-centre value, the coarsest, and the expansion sharpens towards the band edges. 
 The choice of $M$ then fixes the effective spectral width, $\sigma_{\lambda}$, which must be sufficiently narrow to accurately describe all relevant features of the calculated property. 
 However, if $\sigma_{\lambda}$ becomes too narrow ($M$ too high), the discrete eigenvalues of the SPH are well-resolved and the obtained data suffers from large (finite-size) fluctuations. For information on other available kernels see Weisse *et al.*[^2].
 
     !!! Info "Rule of Thumb"
 
-        If $\Delta\varepsilon$ is the mean-level spacing of the simulated system, then $M$ must be kept **smaller than** $\frac{\pi\,\delta\varepsilon}{\Delta\varepsilon}$ in order to avoid resolving individual energy levels. Simultaneously, for obtaining high-resolution results, the artificial broadening must remain much smaller than the lattice bandwidth.
+        If $\Delta\varepsilon$ is the mean-level spacing of the simulated system, then $M$ must be kept **smaller than** $\frac{\pi\,\delta\varepsilon}{\Delta\varepsilon}$ in order to avoid resolving individual energy levels; this uses the band-centre width, so closer to the band edges the usable $M$ is smaller. Simultaneously, for obtaining high-resolution results, the artificial broadening must remain much smaller than the lattice bandwidth.
 
 ## Single-Particle Green's Functions
 
-: No kernel is required for lattice Green's functions [^3][^4]. Note that these functions _must_ be broadened by a finite $\eta$ due to the discrete nature of the energy spectrum of finite systems. An exact spectral decomposition of broadened lattice Green's functions exists and is the basis of the Chebyshev polynomial Green's function method [^3] implemented in KITE. Provided $\eta$ exceeds the spacing between eigenvalues of the SPH, the truncation order may be arbitrarily increased, and convergence is achieved **when the data ceases to depend on M**. 
+: No kernel is required for lattice Green's functions [^3][^4]. Because $\eta$ enters the resolvent itself rather than damping the moments, it broadens uniformly across the band, unlike the Jackson width above. Note that these functions _must_ be broadened by a finite $\eta$ due to the discrete nature of the energy spectrum of finite systems. An exact spectral decomposition of broadened lattice Green's functions exists and is the basis of the Chebyshev polynomial Green's function method [^3] implemented in KITE. Provided $\eta$ exceeds the spacing between eigenvalues of the SPH, the truncation order may be arbitrarily increased, and convergence is achieved **when the data ceases to depend on M**. 
 
     !!! Info "Rule of Thumb"
 
