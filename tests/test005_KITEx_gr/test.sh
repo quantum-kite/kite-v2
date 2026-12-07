@@ -1,5 +1,6 @@
 #!/bin/bash
  
+S=3
 # This script will compare the .h5 file
 if [[ "$1" == "redo" ]]; then
     # Recreate all the .h5 configuration files from scratch
