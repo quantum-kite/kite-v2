@@ -8,7 +8,7 @@ on:
 jobs:
   # Runs on every push and PR (unlike deploy-docs below, which only runs on
   # push to master): a strict build turns any broken internal link, missing
-  # nav target, or other mkdocs warning into a CI failure, catching link rot
+  # nav target, or other build warning into a CI failure, catching link rot
   # before it reaches the deployed site.
   check-docs:
     runs-on: ubuntu-latest
@@ -17,19 +17,43 @@ jobs:
       - uses: actions/setup-python@v2
         with:
           python-version: 3.x
-      - run: pip install "mkdocs-material==9.7.6"
-      - run: mkdocs build --strict
+      - run: pip install ".[docs]"
+      - run: zensical build --strict
 
+  # Both docs jobs install the `docs` extra from pyproject.toml rather than
+  # naming zensical and ghp-import here: that extra is where the versions are
+  # pinned, and three copies of a pin is three chances for two of them to rot.
+  #
+  # Zensical has no `gh-deploy`: its only commands are build, new and serve. So
+  # the deploy is spelled out here as the two steps mkdocs rolled into one --
+  # build, then push the result to the gh-pages branch GitHub Pages already
+  # serves. ghp-import is the same tool `mkdocs gh-deploy` called internally,
+  # so the branch keeps its shape and no repository setting changes.
+  #
+  # `needs: check-docs` is the gate: `zensical build --strict` is the only
+  # thing that fails on a broken link, and without the dependency the two jobs
+  # race on a push and a site that failed the check is published anyway.
   deploy-docs:
+    needs: check-docs
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v2
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v2
         with:
           python-version: 3.x
-      - run: pip install "mkdocs-material==9.7.6"
-      - run: mkdocs gh-deploy --force
+      - run: pip install ".[docs]"
+      - run: zensical build --strict
+      - name: Publish to the gh-pages branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          ghp-import --no-jekyll --push --force \
+            --message "Deploy $GITHUB_SHA" site
 
   # Windows is not in this matrix: a native (non-Docker) MSVC build needs real
   # portability work (M_PI, and/or/not word-operators, an OpenMP signed-index

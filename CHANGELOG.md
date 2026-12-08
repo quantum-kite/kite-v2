@@ -113,6 +113,17 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Changed
 
+- The documentation site is now built with [Zensical](https://zensical.org/) rather than
+  MkDocs and Material for MkDocs. Material for MkDocs is in maintenance mode and reaches
+  end of life on 2027-05-05; Zensical is its successor, from the same team. The two builds
+  were compared page by page before the switch: 49 of the 50 pages come out identical
+  character for character, every equation, stylesheet and Markdown extension survives, and
+  the one page that differed — the landing page, whose navigation menu is built by a theme
+  override of ours — has been rewritten against what Zensical exposes. Nothing changes for
+  readers of the site. For anyone building it locally the command is now
+  `#!bash zensical build --strict`, after `#!bash pip install ".[docs]"`; the existing
+  `#!bash mkdocs.yml` is still the configuration, as Zensical reads it directly.
+
 - The three Weyl optical-conductivity examples (`weyl_lt.py`,
   `optcond_t_symmetric_cubic_weyl_sm.py` and the `pybinding` variant) ran for over half an
   hour each at their published size. They now use a lattice and moment count that finish in

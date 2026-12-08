@@ -159,7 +159,7 @@ Below, we explain each of the arguments in the [`#!python kite.Configuration`][c
 [pybinding]: https://docs.pybinding.site/en/stable
 [lattice]: https://docs.pybinding.site/en/stable/_api/pybinding.Lattice.html
 [documentation]: ../documentation/optimization.md
-[tightbinding]: ../documentation/tight_binding.md
+[tightbinding]: ../background/tight_binding.md
 [performance]: performance.md
 
 [lattice-tutorial]: tb_model.md

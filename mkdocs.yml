@@ -1,4 +1,17 @@
 # Project information
+#
+# This file is read by Zensical, which is what builds and publishes the site --
+# see .github/workflows/ci.yml. Zensical looks for zensical.toml first and falls
+# back to mkdocs.yml, and there is deliberately no zensical.toml here: everything
+# below (the full nav, the theme override, every pymdownx extension) was verified
+# to build identically through this file, so translating it to TOML would discard
+# that evidence and buy nothing.
+#
+# `mkdocs build --strict` still exits 0 against this file, which is useful for
+# comparing the two engines, but nothing in CI runs mkdocs any more -- and the
+# comparison is no longer like for like: the landing-page nav in
+# docs/assets/theme_override/landing.html is now written against Zensical's
+# shape, and under mkdocs every section entry in it links to the site root.
 site_name: "Quantum KITE"
 site_description: "KITE: Real-space quantum transport simulator"
 site_author: "KITE"
@@ -71,7 +84,11 @@ nav:
     - VERSION.md: 'about/VERSION.md'
 
 # Configuration
-site_dir: "../docs/"
+#
+# Zensical refuses a site_dir outside the project root, which "../docs/" was.
+# "site" is gitignored; the GitLab job renames it to the "public" that GitLab
+# Pages requires, since `zensical build` has no --site-dir flag.
+site_dir: "site"
 theme:
   name: material
   language: "en"
@@ -157,14 +174,14 @@ extra:
   news:
     - title: KITE Spring Workshop @ York
       # link: york.ac.uk
-      date: 2025-05-09
+      date: "2025-05-09"   # quoted: an unquoted YAML date is a date object, and Zensical rejects it
       image: KITE_spring_workshop.jpg
       text: "York hosted this year's KITE Developers week (6-8 May) which aimed to improve and expand the project's documentation. 
       From left to right: Daniela Gonçalves (York), Henrique Veiga (Porto/York) and Zulekha Samiullah (Bristol/York). Behind them is Newton's tree!"
 
     - title: Two new KITE members!
       # link: york.ac.uk
-      date: 2025-05-01
+      date: "2025-05-01"   # quoted: an unquoted YAML date is a date object, and Zensical rejects it
       image: kite_black.jpg
       text: "A warm welcome to João Pinho (Porto) and Henrique Veiga (Porto/York) who are joining our team to develop new KITE functionalities."
   team:

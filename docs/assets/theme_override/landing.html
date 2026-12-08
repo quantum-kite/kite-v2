@@ -67,9 +67,20 @@
         {% set class = "" %}
         <nav id="header-nav-wrap">
             <ul class="header-main-nav">
-                {% import "partials/tabs-item.html" as item with context %}
-                {% for nav_item in nav %}
-                    {{ item.render(nav_item) }}
+                {# Zensical exposes `nav` as a mapping -- items / pages / homepage --
+                   where mkdocs exposed the entry list directly. Iterating `nav`
+                   itself therefore walks those three key names and renders an
+                   empty menu, silently: no warning, no error. Iterate
+                   nav["items"], and take the first child's URL for a section
+                   that is a group of pages rather than a page of its own. #}
+                {% for nav_item in nav["items"] %}
+                    {% if nav_item.url is not none %}
+                        {# Home's url is the empty string, not None, and an empty href
+                           is a self-link rather than a link to the site root. #}
+                        <li><a href="{{ nav_item.url or '.' }}">{{ nav_item.title }}</a></li>
+                    {% elif nav_item.children %}
+                        <li><a href="{{ nav_item.children[0].url }}">{{ nav_item.title }}</a></li>
+                    {% endif %}
                 {% endfor %}
             </ul>
         </nav>
@@ -371,8 +382,7 @@
                     </div>
 
                     Website powered by
-                    <a href="https://www.mkdocs.org">MkDocs</a>,
-                    <a href="https://squidfunk.github.io/mkdocs-material/">Material for MkDocs</a> and
+                    <a href="https://zensical.org/">Zensical</a> and
                     <a href="https://www.styleshout.com/">styleshout</a> .
                 </div>
 

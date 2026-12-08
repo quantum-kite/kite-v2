@@ -150,3 +150,8 @@ examples/paper/Section_4_A_twisted_bilayer/Input/H5_files/*.png
 # growing). Anchored to the root on purpose: material promoted into an
 # example lives under examples/ and stays tracked.
 /sweep-data/
+
+# Built documentation site. mkdocs.yml used to write it to "../docs/", outside
+# the repository, which is why nothing ignored it; Zensical refuses a site_dir
+# outside the project root, so it now lands here.
+/site/

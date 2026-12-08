@@ -18,6 +18,14 @@ dependencies = [
 
 [project.optional-dependencies]
 pybinding = ["pybinding"]
+# The documentation toolchain, and the only place its versions are pinned:
+# both CI pipelines install this extra rather than naming the packages
+# themselves, so the pin moves in one edit.
+#
+# Zensical replaced mkdocs-material here. ghp-import is what publishes to
+# the gh-pages branch -- it is the tool `mkdocs gh-deploy` called
+# internally, and Zensical ships no deploy command of its own.
+docs = ["zensical==0.1.5", "ghp-import==2.1.0"]
 
 [project.urls]
 Homepage = "https://quantum-kite.com"

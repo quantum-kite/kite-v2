@@ -16,6 +16,10 @@ dependencies:
   - h5py
   - matplotlib
   - pytest
+# The documentation toolchain is deliberately not here: it is a `docs` extra
+# in pyproject.toml, so building the site needs no conda environment and this
+# environment (which the Dockerfile also builds) carries nothing it does not
+# need. To build the site locally: pip install ".[docs]" && zensical build.
 # After activating this environment, install the kite package itself with:
 #   pip install -e .
 # (not done inline here as a `pip:` section, since that resolves "." relative
