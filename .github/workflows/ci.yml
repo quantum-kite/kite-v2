@@ -134,19 +134,60 @@ jobs:
         shell: bash -el {0}
         run: python tests/hamiltonian_k_convention_regression.py
 
-      # NOTE: tests/start_tests.sh is not run here yet, and what stands in the
-      # way is the driver itself, not a missing dependency or a broken case.
-      # Every tests/test0*/test.py prints its verdict -- "OK", "Problem" or
-      # "ERROR" -- and then exits 0 in all three cases, and start_tests.sh
-      # neither inspects those exit codes nor aggregates them. Wired in as it
-      # stands, this job would report success whatever the numbers did.
-      #
-      # tests/every_legacy_directory_asserts_regression.py already pins the
-      # structural half: every directory the driver loops over has a test.py
-      # that can print both verdicts, and test.sh's quick path calls it.
-      # Making a failing case fail the driver is the step still missing;
-      # until it lands, running the suite here would add a green light
-      # rather than a check.
+      # tests/start_tests.sh now runs in its own job, legacy-regression below.
+      # It is kept out of this one so that a numerical regression is
+      # attributable on sight, rather than mixed into a job that also builds,
+      # smoke-tests and runs four other scripts.
+
+  # The layer that compares numbers against committed references: 23 directories,
+  # each generating an HDF5 file, running KITEx (and KITE-tools where it applies)
+  # and comparing the result. It is the only thing in CI that checks a physical
+  # result rather than that the code builds and runs.
+  #
+  # It was deliberately NOT wired in until now, and the reason is worth keeping:
+  # every tests/test0*/test.py prints its verdict -- "OK", "Problem" or "ERROR" --
+  # and then exits 0 in all three cases. Until start_tests.sh captured those
+  # verdicts and aggregated them, this job would have reported success whatever
+  # the numbers did, which is worse than no job. The driver now exits non-zero on
+  # a Problem, on an ERROR, on a directory that prints no verdict at all, and on a
+  # run that reaches no directory; tests/every_legacy_directory_asserts_regression.py
+  # exercises each of those against purpose-built directories.
+  #
+  # Roughly 80s of comparisons on top of the build. Its own job rather than an
+  # extra step on build-and-test: it costs no wall-clock (it runs in parallel,
+  # well inside the slowest job) and a red mark here means the physics moved.
+  legacy-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Set up conda environment
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          environment-file: environment.yml
+          activate-environment: kite
+          miniforge-version: latest
+
+      - name: Install kite (editable)
+        shell: bash -el {0}
+        run: pip install -e .
+
+      - name: Build KITEx + KITE-tools
+        shell: bash -el {0}
+        run: |
+          mkdir -p build
+          cd build
+          cmake -DCMAKE_PREFIX_PATH=$CONDA_PREFIX -DCMAKE_BUILD_TYPE=Release ..
+          cmake --build . --config Release -j 4
+
+      # The driver invokes every test.py as `python`, and checks for it up
+      # front; `bash -el {0}` activates the conda environment, which provides
+      # one.
+      - name: Legacy regression suite
+        shell: bash -el {0}
+        run: |
+          cd tests
+          bash ./start_tests.sh
 
   docker-build:
     runs-on: ubuntu-latest

@@ -21,6 +21,19 @@ for binary in "$KITEX" "$KITE_TOOLS"; do
 done
 export KITEX KITE_TOOLS
 
+# Every test.py is invoked as `python`, so a shell where only `python3` exists
+# runs none of them. That failure used to be silent in the worst way: each
+# directory printed "python: command not found", no directory printed a
+# verdict, and the run still ended successfully -- a whole suite that executed
+# nothing, reporting as a pass. The verdict check below would now catch it, but
+# saying so once up front beats twenty-three identical errors.
+if ! command -v python >/dev/null 2>&1; then
+    echo "Cannot find 'python' on PATH -- the tests invoke it by that name."
+    echo "Activate the project environment (see docs/installation.md), or point"
+    echo "PATH at an interpreter that answers to 'python'."
+    exit 1
+fi
+
 # Why a directory cannot be run, or nothing if it can. Being named here is not
 # the same as being skipped: the loop still reaches these and prints the
 # reason, because a directory left out of the glob is indistinguishable from
@@ -50,9 +63,22 @@ runs_last() {
     esac
 }
 
+passed=0
+failed=0
+not_run=0
+failures=()
+
+# A directory passes only if it says so. Each test.py prints OK, Problem or
+# ERROR and then exits 0 whatever happened, so the exit code carries no
+# information and the verdict has to be read from the output -- which is why
+# the output is captured here rather than left to flow past. Printing no
+# verdict at all counts as a failure too: it is what a crashed interpreter, a
+# missing configuration script or an empty quick path look like, and those are
+# exactly the cases where believing silence means believing a test that never
+# ran.
 run_directory() {
     local directory=$1
-    local reason
+    local reason output
     reason=$(cannot_run "$directory")
 
     echo -n "  "
@@ -64,10 +90,23 @@ run_directory() {
 
     if [[ -n "$reason" ]]; then
         echo -e "\e[1m\e[33mNOT RUN\e[0m -- $reason"
+        ((not_run++))
         return
     fi
 
-    (cd "$directory" && bash ./test.sh quick)
+    output=$( (cd "$directory" && bash ./test.sh quick) 2>&1 )
+    echo "$output"
+
+    if grep -qE '\b(Problem|ERROR)\b' <<<"$output"; then
+        failures+=("$directory")
+        ((failed++))
+    elif grep -qE '\bOK\b' <<<"$output"; then
+        ((passed++))
+    else
+        echo -e "    \e[1m\e[31mno verdict\e[0m -- the test printed neither OK nor Problem, so it did not run"
+        failures+=("$directory (no verdict)")
+        ((failed++))
+    fi
 }
 
 echo -e "Testing \e[1mKITEx\e[0m functionalities. \e[1m\e[32mOK\e[0m means the test passed perfectly."
@@ -89,4 +128,20 @@ for directory in "${deferred[@]}"; do
     run_directory "$directory"
 done
 
-echo -e "\n"
+echo
+echo "$passed passed, $failed failed, $not_run not run."
+
+if (( failed > 0 )); then
+    echo -e "\e[1m\e[31mFailed:\e[0m ${failures[*]}"
+    exit 1
+fi
+
+# A run that reached no directory at all is not a pass. It is what a broken
+# glob or a move of this script looks like, and it would otherwise report
+# success -- the same class of mistake as a directory that prints no verdict.
+if (( passed == 0 )); then
+    echo -e "\e[1m\e[31mNo directory ran.\e[0m"
+    exit 1
+fi
+
+echo -e "\e[1m\e[32mAll good.\e[0m"

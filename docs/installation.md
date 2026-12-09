@@ -437,8 +437,20 @@ pytest tests/
     in each case states what the test asserts and why.
 
 `#!bash tests/start_tests.sh` drives the older per-directory cases, which compare freshly generated HDF5
-against checked-in `#!bash *REF.h5` fixtures. It is not part of CI (see below), and some of its fixtures
-predate C++ changes that have since altered the exported file.
+against checked-in `#!bash *REF.h5` fixtures. It runs in CI (see below), and it is the only thing there
+that checks a physical result rather than that the code builds and runs.
+
+``` bash
+cd tests
+./start_tests.sh
+```
+
+It prints a verdict per directory, ends with a count, and **exits non-zero if anything failed** — including
+a directory that printed no verdict at all, which is what a crashed interpreter or an emptied test looks
+like. Two directories report `#!bash NOT RUN` with the reason: neither can run against this repository, and
+the driver says so out loud rather than passing over them. Each test is invoked as `#!bash python`, so the
+environment of [Section 2][get_dependencies] has to be active; the driver checks for that before it runs
+anything.
 
 ### 4.2 What the continuous integration actually covers
 
@@ -451,13 +463,14 @@ request runs:
 | `#!bash build-and-test` | Configures and builds via the conda route of [Section 2.4][conda_section] on **both** `#!bash ubuntu-latest` and `#!bash macos-latest`, runs a smoke test that generates a config and runs KITEx, then five regression scripts |
 | `#!bash build-and-test-homebrew` | The same build on `#!bash macos-latest` through the Homebrew route of [Section 2.2][homebrew_section], with HDF5 built from source against C++17 |
 | `#!bash build-and-test-apt` | The same build on `#!bash ubuntu-latest` through the `#!bash apt` route of [Section 2.1][ubuntu_section], installing the dependencies exactly as that section writes them |
+| `#!bash legacy-regression` | Builds the binaries, then runs `#!bash tests/start_tests.sh` — 23 directories that each generate an HDF5 file, run KITEx (and KITE-tools where it applies) and compare the result against a checked-in reference |
 | `#!bash docker-build` | Builds the image of [Section 6][docker_section], which carries its own smoke test |
 
 So CI verifies that KITE **builds and runs** on two operating systems by four routes, that the
-documentation site builds without a warning, and that five specific regressions hold. It does
-**not** run the rest of `#!bash tests/`, and it does not check any physical result beyond those five. The
-breadth of the `#!bash tests/` directory is available to you locally, as above; it is not what the green
-check mark on a pull request means.
+documentation site builds without a warning, that five specific regressions hold, and — through
+`#!bash legacy-regression` — that 23 per-directory comparisons still match their references. It does
+**not** run the rest of `#!bash tests/`. The breadth of the `#!bash tests/` directory is available to you
+locally, as above; it is not what the green check mark on a pull request means.
 
 Two routes are not in that list. [MacPorts][macports_recipe] has no job — it is verified by hand — and
 `#!bash docker-build` builds the image without running it on Windows. Following either is a reason to

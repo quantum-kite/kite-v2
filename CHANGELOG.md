@@ -8,6 +8,19 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- `#!bash tests/start_tests.sh` reported success whatever the numbers did. Every
+  `#!bash tests/*/test.py` prints its verdict — `#!bash OK`, `#!bash Problem` or
+  `#!bash ERROR` — and then exits 0 in all three cases, and the driver neither captured
+  those verdicts nor aggregated them, so a run in which every single directory failed still
+  ended successfully. That is why the suite had been kept out of CI: wired in as it stood,
+  it would have added a green light rather than a check. The driver now exits non-zero on a
+  `#!bash Problem`, on an `#!bash ERROR`, on a directory that prints no verdict at all, and
+  on a run that reaches no directory — the last two because a suite that executes nothing is
+  the easiest kind to mistake for one that passed. It also checks up front that
+  `#!bash python` resolves, since every test is invoked by that name: without it, every
+  directory failed to start, none printed a verdict, and the whole run finished in fourteen
+  seconds reporting success.
+
 - `#!python kite.visualize.hamiltonian_k()` refused a two-dimensional lattice written with an
   explicit third component. Declaring `#!python a1=[x, y, 0]` rather than `#!python a1=[x, y]`
   is a form the rest of KITE accepts, and several shipped models use it, but the preview
@@ -93,6 +106,13 @@ All notable changes to KITE are recorded here. The format follows
   with different capabilities depending on how it was compiled.
 
 ### Added
+
+- Continuous integration now runs the per-directory regression suite,
+  `#!bash tests/start_tests.sh`, in a job of its own. It is the only thing in CI that checks
+  a physical result rather than that the code builds and runs: 23 directories that each
+  generate an HDF5 file, run KITEx — and KITE-tools where it applies — and compare the
+  result against a checked-in reference. Roughly 80 seconds of comparisons on top of the
+  build, in parallel with the existing jobs.
 
 - `#!python Calculation.gaussian_wave_packet` accepts `timestep_physical` as an alternative
   to `timestep`. The first is in physical time, the second in the rescaled units KITEx
