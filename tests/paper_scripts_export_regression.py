@@ -74,8 +74,42 @@ BLOCKED = {
     "gaussian_wavepacket_magnetic_impurities.py",
 }
 
-#: Builds its lattice with pybinding, which KITE no longer depends on.
-NEEDS_PYBINDING = {"tblg_DOS.py"}
+#: `examples/paper/` is exempt by design from the rule that nothing KITE ships
+#: builds a lattice with pybinding: these scripts reproduce published figures
+#: and are kept as they were written. pybinding is therefore not installed, and
+#: a script that imports it cannot run here.
+#:
+#: Which scripts those are is read from the scripts, not listed here. The list
+#: that used to live at this line named one file and had fallen twelve behind,
+#: so twelve scripts failed on a missing import and were counted as defects of
+#: the exporter. The scripts are the only honest owner of that fact.
+#:
+#: The skip is conditional on the import actually being unavailable, so this
+#: still runs for real in an environment that has pybinding.
+def _needs_pybinding(script):
+    return "pybinding" in script.read_text()
+
+
+def _pybinding_installed():
+    """True only for a real installed pybinding.
+
+    `origin` is what separates an installed module from a namespace package.
+    `examples/pybinding/` is a directory in this repository, so the moment any
+    test puts `examples/` on sys.path -- several do -- a bare find_spec finds
+    that directory, reports pybinding as available, and these scripts run
+    against nothing. It passes alone and fails in a full run, which is the
+    worst way for a guard to be wrong.
+    """
+    import importlib.util
+    try:
+        spec = importlib.util.find_spec("pybinding")
+    except (ImportError, ValueError):
+        return False
+    return spec is not None and spec.origin is not None
+
+
+#: Resolved once, at import time, before any test can alter sys.path.
+PYBINDING_INSTALLED = _pybinding_installed()
 
 
 def _scripts():
@@ -107,8 +141,8 @@ def test_every_paper_script_exports_or_is_accounted_for(script, tmp_path, monkey
     monkeypatch.setenv("MPLBACKEND", "Agg")
     name = script.name
 
-    if name in NEEDS_PYBINDING:
-        pytest.skip("builds its lattice with pybinding")
+    if _needs_pybinding(script) and not PYBINDING_INSTALLED:
+        pytest.skip("builds its lattice with pybinding, which is not installed")
     if name in BLOCKED:
         pytest.xfail("empty spinor from the k-window; see BLOCKED in this file")
 
