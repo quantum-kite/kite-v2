@@ -19,8 +19,6 @@ otherwise-honeycomb bulk.
 
 That termination still supports two near-flat edge bands close to $E=\pm\Delta$, each localized on
 one sublattice at one edge and (because the mass flips sign between spins) on one spin as well.
-They sit at $E=\pm\Delta$ *exactly* only at $k=0$ and stay extremely close to $\Delta$ through most
-of the zone — the script's own docstring carries the full, numerically-checked derivation.
 
 ### Mapping the local spectral density: `ldos_map(operators=[...])`
 
@@ -49,6 +47,8 @@ defect pattern. `#!python seed_h=0`, KITE's own default, means "do not seed". Th
 `seed_v`, which seeds the random probe vectors, is left at its default here. Both parameters are
 described in [the API reference][configuration].
 
+The plain map and the operator map are separate calculations, each with its own draw, so their vacancies do not land on the same sites. Compare like with like.
+
 $O$ itself is never passed as a matrix. It's built the same way `#!python custom_one()`/
 `#!python custom_two()`/`#!python gaussian_wave_packet()` build *their* operators — two steps:
 
@@ -71,12 +71,6 @@ def register_sz_operators(calculation):
     calculation.add_orbital_coupling('Bdn', 'Bdn', -0.5, 'l1')  #    = Sz restricted to sublattice B
     return ['l0', 'l1']  # hand the label list straight to ldos_map's operators=
 ```
-
-!!! warning "`#!python custom_one_local()` expects a vertex diagonal in the orbital basis"
-
-    $S_z$ is one, and so is each of `l0` and `l1` above. For off-diagonal or velocity vertices use
-    [`#!python custom_one()`][calculation-custom_one] or
-    [`#!python custom_two()`][calculation-custom_two] instead.
 
 The labels are kept separate because one combined $S_z$, uniform across both sublattices, would
 sum their opposite edge polarizations at every site and hide the pattern this example is about:
@@ -110,19 +104,25 @@ pattern:
 
 The default `energy=0.05`, `sigma=0.1` probes broadened in-gap spectral weight, below the edge-band
 energy $\Delta=0.3$ rather than on it. $E=\Delta$ is both the ideal edge-state energy *and* the bulk
-band edge (the bulk gap closes at exactly $|E|=\Delta$ in this model) — so a Gaussian window
+band edge (the bulk bands begin at $|E|=\Delta$) — so a Gaussian window
 centered there also overlaps bulk states, making a single-disorder-realization comparison less
 visually selective.
 
 ### Mapping the global spin balance: `custom_one()` with spin projectors
 
-`#!python ldos_map` is a *local* probe (one value per site) — it doesn't by itself tell you
+`#!python ldos_map` is a *local* probe (one value per unit cell) — it doesn't by itself tell you
 whether the two edges' opposite polarizations cancel when you add up the *whole* ribbon.
 `afm_zigzag_dos.py` answers that different question with a different tool:
 `#!python calculation.custom_one()` computes $\text{Tr}[A\cdot T_n(\tilde H)]$ — a single number
 per Chebyshev moment $n$, summed over the *entire* system, which reconstructs into
 $\text{Tr}[A\,\delta(E-H)]$: the **total, energy-resolved density of states weighted by operator
 $A$** (no $r$ dependence at all, unlike `ldos_map`).
+
+!!! warning "`#!python custom_one_local()` expects a vertex diagonal in the orbital basis"
+
+    $S_z$ is one, and so are the projectors below. For off-diagonal or velocity vertices use
+    [`#!python custom_one()`][calculation-custom_one] or
+    [`#!python custom_two()`][calculation-custom_two] instead.
 
 Here $A$ is deliberately the **projector** onto one spin (weight 1 on that spin's two
 sublattices, 0 on the other), not $S_z$: $\text{Tr}[S_z\,\delta(E-H)]$ would only give you
@@ -167,8 +167,7 @@ four `.dat` files (clean/vacancy × up/down) and plots them together.
     <figcaption>Spin-up vs. spin-down total DOS, clean (left) vs. 5% vacancy (right). Clean: the
     two curves agree within stochastic uncertainty — exact model-level cancellation of the
     opposite edge polarizations, not bit-for-bit agreement of the plotted finite-sample estimate.
-    Vacancy: they visibly split, by much more than that stochastic residual, most strongly at
-    E=&plusmn;&Delta;, the edge-band energy.</figcaption>
+    Vacancy: they visibly split, by much more than that stochastic residual.</figcaption>
 </figure>
 
 ### Running it
