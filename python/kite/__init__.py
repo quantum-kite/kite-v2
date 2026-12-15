@@ -870,7 +870,10 @@ class Calculation:
         k_vector : np.array
             Different wave vectors, components corresponding to vectors b0 and b1.
         spinor : np.array
-            Spinors for each of the k vectors.
+            Amplitude on each orbital of the unit cell, one spinor per k
+            vector. Seeded as given, with no projection onto the eigenstates
+            of H(k), so unless it is an eigenvector the packet starts with
+            weight in several bands.
         width : float
             Width of the gaussian.
         mean_value : [float, float]
@@ -886,11 +889,7 @@ class Calculation:
             in the output file. As with custom_one/custom_two, labels are positional, not
             arbitrary names -- see add_orbital_coupling's documentation.
 
-            Optional parameters, forward probing point, defined with x, y coordinate were the wavepacket will be checked
-            at different timesteps.
-
         """
-        probing_point = kwargs.get('probing_point', 0)
         operators = operators or []
         for label in operators:
             if label not in self._custom_operator_collection:
@@ -939,7 +938,7 @@ class Calculation:
         self._gaussian_wave_packet.append(
             {'num_points': num_points, 'num_moments': num_moments,
              'timestep': timestep, 'timestep_physical': timestep_physical, 'num_disorder': num_disorder, 'spinor': spinor, 'width': width, 'k_vector': k_vector,
-             'mean_value': mean_value, 'probing_point': probing_point, 'operators': operators})
+             'mean_value': mean_value, 'operators': operators})
 
     def localized_wave_packet(self,
                               time,
@@ -1069,8 +1068,6 @@ class Calculation:
             Number of different disorder realisations.
         temperature : float
             Value of the temperature at which we calculate the response.
-
-            Optional parameters, forward special, a parameter that can simplify the calculation for some materials.
         """
 
         if direction not in self._avail_dir_nonl:
@@ -1592,6 +1589,60 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     space_size = vectors.shape[0]
     vectors = vectors[:, 0:space_size]
 
+    # KITEx implements D=2 and D=3 as explicit template specializations of
+    # KPM_Vector; D=1 resolves to the primary template, whose methods are empty
+    # stubs. It compiles, runs and reports success, and every moment comes back
+    # zero -- including mu_0, which is 1 by normalisation. Stop here instead,
+    # where the message can say what to do about it.
+    if space_size == 1:
+        raise SystemExit(
+            'One-dimensional lattices are not implemented in KITEx.\n'
+            '  KITEx specializes its Chebyshev vector for 2D and 3D only. A 1D\n'
+            '  system would run to completion and return identically zero moments\n'
+            '  with no error, so it is rejected here instead.\n'
+            '\n'
+            '  Build it as a 2D lattice that leaves the second direction\n'
+            '  uncoupled. KITE then holds many independent copies at once and the\n'
+            '  stochastic trace averages over all of them, which is cheaper than\n'
+            '  one chain, not dearer. For a chain, hop along x only:\n'
+            '\n'
+            '      lattice = kite.lattice.Lattice(a1=[1, 0], a2=[0, 1])\n'
+            '      lattice.add_sublattices([\'A\', [0, 0], 0.0])\n'
+            '      lattice.add_hoppings([[-1, 0], \'A\', \'A\', -t])   # x only\n'
+            '      configuration = kite.Configuration(..., length=[8192, 16], ...)\n'
+            '\n'
+            '  The same construction carries a zero-dimensional system: put every\n'
+            '  site in the unit cell and give it only [0, 0] hoppings, as the\n'
+            '  molecule examples under examples/paper/Section_4_G_molecules do.\n'
+            '\n'
+            '  Keep the repeated direction short, make the chains long, and keep\n'
+            '  num_moments modest: the energy resolution must stay coarser than\n'
+            '  the level spacing of a finite chain, or KPM resolves the individual\n'
+            '  levels instead of the band.')
+
+    # The real-space map drivers are compiled only for a complex Hamiltonian:
+    # SimulationLDoS.cpp:78 and SimulationSpectral.cpp:82 wrap their whole body
+    # in `if constexpr (is_tt<std::complex, T>::value)`. With is_complex=False
+    # KITEx prints "Calculating LDoS." and exits successfully having written no
+    # Map dataset at all. Stop here instead, where the message can say what to do.
+    complex_only = []
+    if calculation.get_ldos_map:
+        complex_only.append('ldos_map')
+    if calculation.get_spectral_map:
+        complex_only.append('spectral_map')
+    if complex_only and not config.comp:
+        raise SystemExit(
+            '{} {} a complex Hamiltonian.\n'
+            '  These drivers seed a random-PHASE vector, so KITEx compiles them\n'
+            '  only for a complex scalar type. With is_complex=False the run\n'
+            '  reports success and writes no map, so it is rejected here instead.\n'
+            '\n'
+            '  Pass is_complex=True to kite.Configuration(). The model itself may\n'
+            '  stay real; this only widens the scalar type KITEx is built with,\n'
+            '  at the cost of twice the memory for the Chebyshev vectors.'
+            .format(' and '.join(complex_only),
+                    'requires' if len(complex_only) == 1 else 'require'))
+
     # iterate through all the sublattices and add onsite energies to hoppings list
     # count num of orbitals and read the atom positions.
     hoppings = []
@@ -1718,6 +1769,31 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     # orbital_to in unit cell [i, j, k] is defined  as [i, j, k] x [1, 3, 9] + relative_orbital_num*3**3 3D
     # relative index of orbital_from is unique as only hoppings from the orbitals in the initial unit cell are exported
     for h in hoppings:
+        # The destination is packed into one integer as
+        #     orbital * 3**D + sum_d (n_d + 1) * 3**d
+        # so the cell field is exactly D base-3 digits: -1, 0, +1 and nothing
+        # else. A component of 2 does not reach a further cell -- it carries
+        # into the digit above, which for the last direction is the ORBITAL
+        # field. The result is a bond to a different orbital at shorter range:
+        # a valid file, a clean run, and the spectrum of a different
+        # Hamiltonian. The structural-disorder path already refuses this (see
+        # add_local_bond_disorder); the Hamiltonian path did not.
+        relative_index = np.asarray(h['relative_index'])
+        if np.any(np.abs(relative_index) > 1):
+            raise SystemExit(
+                'Hopping out of range: relative_index {} reaches beyond the '
+                'first-neighbour unit cell.\n'
+                '  KITE can only represent hoppings whose relative_index has '
+                'every component in -1, 0, +1.\n'
+                '  This is a property of the file format, not a tunable limit: '
+                'the destination cell is stored as D base-3 digits, so a '
+                'component of 2 overflows into the orbital field and silently '
+                'produces a different Hamiltonian.\n'
+                '  Raising NGHOSTS does not help -- that is the halo depth, not '
+                'the width of the address.\n'
+                '  Use a larger unit cell so the bond becomes a '
+                'first-neighbour one.'.format(relative_index.tolist()))
+
         hopping_energy = h['hopping_energy']
         it = np.nditer(hopping_energy, flags=['multi_index'])
         while not it.finished:
@@ -1831,7 +1907,13 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     # space dimension of the lattice 1D, 2D, 3D
     f.create_dataset('DIM', data=space_size, dtype='u4')
     # lattice vectors. Size is same as DIM
-    f.create_dataset('LattVectors', data=vectors, dtype=np.float64)
+    # Geometry is stored single precision on purpose: the lattice vectors set
+    # bond directions and the unit-cell area, which single precision carries to
+    # about seven significant figures -- far finer than any model parameter a
+    # user supplies. KITEx reads the field with get_hdf5<double>
+    # (LatticeStructure.cpp:25) and HDF5 widens on read. The hoppings keep their
+    # own precision, chosen by Configuration(precision=...).
+    f.create_dataset('LattVectors', data=vectors, dtype=np.float32)
     # position for each atom
     f.create_dataset('OrbPositions', data=position, dtype=np.float64)
     # total number of orbitals
@@ -1906,6 +1988,17 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     grp_dis = grp.create_group('Disorder')
 
     if disorder:
+        # A Disorder object that was constructed but never given an
+        # add_disorder() call leaves _orbital as an empty list, and the
+        # comparison below then raises a TypeError that names neither the
+        # object nor the omission.
+        if len(np.asarray(disorder._orbital).shape) < 2:
+            raise SystemExit(
+                'Disorder: the Disorder object passed to config_system has no '
+                'disorder in it.\n'
+                '  Call add_disorder() on it before exporting, for example:\n'
+                "      disorder.add_disorder('A', 'Uniform', 0.0, 0.1)\n"
+                '  Or omit the disorder= argument entirely for a clean system.')
         present = disorder._orbital > -1
         len_orb = np.max(np.sum(present, axis=0))
         disorder._orbital = disorder._orbital[0:len_orb, :]
@@ -2247,8 +2340,8 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     if calculation.get_gaussian_wave_packet:
         grpc_p = grpc.create_group('gaussian_wave_packet')
 
-        num_moments, num_points, num_disorder, spinor, width, k_vector, mean_value, \
-                                                                        probing_points = [], [], [], [], [], [], [], []
+        num_moments, num_points, num_disorder, spinor, width, k_vector, \
+                                                                        mean_value = [], [], [], [], [], [], []
         # Only one of the two is set by the user; the other is derived here, once the
         # energy scale is final -- it is not known when the calculation is declared,
         # because an unset spectrum_range is estimated further up.
@@ -2269,7 +2362,6 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
                 step_physical = step / config.energy_scale
             timestep.append(step)
             timestep_physical.append(step_physical)
-            probing_points.append(single_gauss_wavepacket['probing_point'])
         if len(calculation.get_gaussian_wave_packet) > 1:
             raise SystemExit('Only a single function request of each type is currently allowed. Please use another '
                              'configuration file for the same functionality.')
@@ -2277,9 +2369,22 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
         grpc_p.create_dataset('NumPoints', data=num_points, dtype=np.int32)
         grpc_p.create_dataset('NumDisorder', data=num_disorder, dtype=np.int32)
         grpc_p.create_dataset('mean_value', data=mean_value, dtype=np.int32)
-        grpc_p.create_dataset('ProbingPoint', data=np.asmatrix(np.asarray(probing_points)).astype(np.float32))
         grpc_p.create_dataset('width', data=width, dtype=np.float32)
-        grpc_p.create_dataset('spinor', data=np.asmatrix(np.asarray(spinor)).astype(config.type))
+        # The seeded state carries one amplitude per orbital of the unit cell. A
+        # shorter or longer spinor is not caught downstream: KITEx reads a fixed
+        # stride, so a mismatched row silently seeds the wrong orbitals rather
+        # than failing.
+        spinor_arr = np.asmatrix(np.asarray(spinor)).astype(config.type)
+        if spinor_arr.shape[1] != total_orbitals:
+            raise SystemExit(
+                'gaussian_wave_packet: spinor has {} component(s) but the lattice '
+                'has {} orbital(s) per unit cell.\n'
+                '  The spinor gives the amplitude on each orbital of one unit cell, '
+                'so it must have exactly one entry per orbital, in the order the '
+                'sublattices were added.\n'
+                '  Got shape {}.'.format(
+                    spinor_arr.shape[1], total_orbitals, tuple(spinor_arr.shape)))
+        grpc_p.create_dataset('spinor', data=spinor_arr)
         grpc_p.create_dataset('k_vector', data=np.asmatrix(np.asarray(k_vector)), dtype=np.float32)
         grpc_p.create_dataset('timestep', data=timestep, dtype=np.float32)
         # KITEx reads `timestep` only; this one is for post-processing, so the physical

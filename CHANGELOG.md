@@ -8,6 +8,27 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- Four model definitions that KITE cannot represent were accepted at export and produced a
+  file that ran cleanly and described a different system. A hopping whose
+  `#!python relative_index` reaches past the first-neighbour unit cell is now refused: the
+  destination cell is stored as D base-3 digits, so a component of 2 does not reach a
+  further cell — it carries into the digit above, which for the last direction is the
+  orbital field, and the result is a valid file, a clean run and the spectrum of a
+  different Hamiltonian. A one-dimensional lattice is now refused, because KITEx
+  specializes its Chebyshev vector for 2D and 3D only and a 1D system runs to completion
+  returning identically zero moments; the message gives the decoupled-copies construction
+  to use instead, which is cheaper than one chain rather than dearer. A
+  `#!python gaussian_wave_packet` spinor whose length does not match the orbitals per unit
+  cell is now refused, since KITEx reads a fixed stride and a mismatched row silently seeds
+  the wrong orbitals. A `#!python Disorder()` that was constructed but never given an
+  `#!python add_disorder()` call is now named as such, instead of raising a
+  `#!python TypeError` that mentions neither the object nor the omission.
+
+- `#!python ldos_map` and `#!python spectral_map` are now refused on a real Hamiltonian.
+  Both drivers seed a random-phase vector, so KITEx compiles them only for a complex scalar
+  type; with `#!python is_complex=False` the run printed `#!bash Calculating LDoS.`, exited
+  successfully, and wrote no map dataset at all.
+
 - `#!bash tests/start_tests.sh` reported success whatever the numbers did. Every
   `#!bash tests/*/test.py` prints its verdict — `#!bash OK`, `#!bash Problem` or
   `#!bash ERROR` — and then exits 0 in all three cases, and the driver neither captured
@@ -133,6 +154,15 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Changed
 
+- The lattice vectors are stored single precision. Geometry does not need double: the
+  vectors set bond directions and the unit-cell area, which single precision carries to
+  about seven significant figures, far finer than any model parameter a user supplies, and
+  the hoppings keep their own precision through `#!python Configuration(precision=...)`.
+  KITEx reads the field into a double and HDF5 widens on read, so nothing downstream
+  changes; the measured cost on the quantity most sensitive to the bond vectors — the
+  diamagnetic term of the optical conductivity, built from products of their components —
+  is a relative 3.6e-8 on graphene.
+
 - The documentation site is now built with [Zensical](https://zensical.org/) rather than
   MkDocs and Material for MkDocs. Material for MkDocs is in maintenance mode and reaches
   end of life on 2027-05-05; Zensical is its successor, from the same team. The two builds
@@ -163,6 +193,14 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Removed
 
+- The `#!python probing_point` argument of `#!python gaussian_wave_packet()`, and the
+  `#!bash ProbingPoint` dataset it wrote. It selected the site whose complex amplitude
+  KITEx reports as `#!bash Id` — the value at one thread's domain centre, an artifact of
+  how the lattice is split across threads rather than a property of the wave packet.
+  Nothing in KITEx or KITE-tools ever read the parameter back, while the API reference told
+  the reader it was where "the wavepacket will be checked at different timesteps". The
+  `#!bash Id` dataset itself is still written and is simply no longer steered.
+
 - `examples/cond_sum.py` and `examples/process_conductivities.py`, two Python helpers that
   summed and post-processed conductivity output. `KITE-tools` performs both, so the scripts
   duplicated the shipped path in a second, unverified implementation.
@@ -174,6 +212,21 @@ All notable changes to KITE are recorded here. The format follows
   configuration date, in both the long and short forms.
 
 ### Documentation
+
+- The `#!python special` argument of `#!python conductivity_optical_nonlinear()` is no
+  longer shown to the reader. It selects a materials-specific path that computes two of the
+  four Chebyshev objects instead of all four — a simplification for one class of model, not
+  a numerical one — so a reader who meets it in an API table has no way to judge when it
+  applies. The argument keeps working, because scripts in the wild pass it; what it no
+  longer does is invite a user to set it. `#!bash examples/hbn_optcond2_vacancies.py`
+  now computes the general case.
+
+- The API reference and the `#!python gaussian_wave_packet()` docstring said only that
+  `#!python spinor` holds "Spinors for each of the k vectors", never which basis those
+  amplitudes are in. They now say it is an amplitude per orbital of the unit cell, seeded as
+  given with no projection onto the eigenstates of H(k) — so unless it is an eigenvector the
+  packet starts with weight in several bands, which is what makes the shipped precession
+  example precess.
 
 - The installation page now has a step-by-step Windows section written for someone who has
   never used Docker: installing Docker Desktop with WSL2, building the image once, and
