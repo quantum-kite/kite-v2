@@ -8,6 +8,18 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- `#!bash --CustomTwo` reported every two-velocity response at twice the right size, and
+  with the wrong sign whenever the two vertices differed. It now agrees with
+  `#!bash --CondDC` on the same trace, which is the reader anchored to the quantized
+  Haldane plateau. There were two causes. The normalisation carried a factor of 2 that
+  `#!bash --CondDC`'s does not. And the overall sign came from a runtime test of whether
+  the moment matrix was more than half imaginary — a stochastic quantity — which returned
+  one sign for a longitudinal pair and the other for a Hall pair. A quantized Kane-Mele
+  plateau now reads +1, and the output file says so in its header, which it previously had
+  not written at all. `#!bash examples/kane_mele_spin_hall_process.py` and
+  `#!bash examples/rashba_edelstein_graphene_process.py` carried the matching pair of
+  errors and were corrected with it.
+
 - Six KITE-tools readers used a parameter other than the one asked for.
   `#!bash --CondOpt2` without `#!bash -R` used its own sentinel, -8.8888, as the frequency
   ratio instead of the built-in 1. `#!bash --CondOpt1` ignored the temperature in the file

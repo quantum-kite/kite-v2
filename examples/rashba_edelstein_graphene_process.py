@@ -124,7 +124,10 @@ def edelstein(file_path, mu_values, k_BT=0.01, scat_phys=0.04,
         )
         energy_scale = np.array(f["EnergyScale"]).item()
         num_velocities = int(np.array(f["/Calculation/CustomTwo/NumVelocities"]))
-        moments_matrix = f["/Calculation/CustomTwo/Gamma"][:].T
+        # Read as stored. KITE-tools pours the row-major HDF5 buffer into a
+        # column-major Eigen array, so its Gamma is this one transposed, and it
+        # then contracts the other index. The two conventions cancel.
+        moments_matrix = f["/Calculation/CustomTwo/Gamma"][:]
 
     Moments_D, Moments_G = moments_matrix.shape
 
@@ -149,7 +152,7 @@ def edelstein(file_path, mu_values, k_BT=0.01, scat_phys=0.04,
     units = 1.0 / (2.0 * np.pi)
     density_scale = num_orbitals / (unit_cell_area * units)
     energy_scale_correction = energy_scale ** (num_velocities - 2)
-    chi_yx = 2.0 * chi * density_scale * energy_scale_correction
+    chi_yx = chi * density_scale * energy_scale_correction
     return mu_values, chi_yx
 
 

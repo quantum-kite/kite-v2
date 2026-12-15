@@ -304,6 +304,14 @@ template <typename U, unsigned DIM>
 void customtwo<U, DIM>::save_to_file(Eigen::Matrix<std::complex<U>, -1, 1> response){
   std::ofstream myfile;
   myfile.open(filename);
+  if(NumVelocities == 2)
+    myfile << "# Units: e^2/h for the vertex pair as written, the same as --CondDC.\n"
+              "# A vertex built from s_z = sigma_z/2 carries that 1/2 itself, so a\n"
+              "# quantized Kane-Mele plateau reads +-1. Multiply by 2 to quote it as\n"
+              "# sigma^{s_z}_xy in units of e/4pi.\n";
+  else
+    myfile << "# Units: scaled by EnergyScale^(NumVelocities-2) for the velocity count.\n"
+              "# The absolute normalisation is not calibrated for this vertex count.\n";
   for(int i = 0; i < NFermiEnergies; i++){
     U energy = fermiEnergies(i)*systemInfo->energy_scale + systemInfo->energy_shift;
     myfile << energy << " " << response(i).real() << " " << response(i).imag() << "\n";
@@ -347,60 +355,15 @@ void customtwo<U, DIM>::calculate(){
 
     Eigen::Matrix<std::complex<U>, -1, 1> response = calc_response(X);
 
-    // Normalization validated against the quantized Z2 spin Hall plateau
-    // (examples/kane_mele_spin_hall.py, NumVelocities=2 case) -- NOT the same
-    // constant as conductivity_dc.cpp's own "den" (that machinery's Gamma comes
-    // from a structurally different C++ moment-accumulation path, Gamma2D.cpp,
-    // and is independently calibrated against the Haldane Chern-insulator
-    // e^2/h plateau; the two are not assumed to share a normalization constant
-    // just because both reconstruct a Kubo-Bastin trace).
-    U den = 2.0*systemInfo->num_orbitals*systemInfo->spin_degeneracy
+    // The same constant as conductivity_dc.cpp's own den: both reconstruct the
+    // same Kubo-Bastin trace with the same fill functions, so for one vertex pair
+    // they must agree, and --CondDC is the one anchored to the quantized Haldane
+    // plateau.
+    U den = systemInfo->num_orbitals*systemInfo->spin_degeneracy
             / systemInfo->unit_cell_area / unit_scale;
     U energy_scale_correction = std::pow(systemInfo->energy_scale, NumVelocities - 2);
 
-    // Overall sign: reading Gamma directly into a square Eigen array here (matching
-    // conductivity_dc.cpp's own read pattern) amounts to a different Gamma orientation
-    // than the Python post-processing scripts use (moments_matrix = f[...][:].T).
-    // For ODD NumVelocities (p%4 in {1,3}) this orientation difference does NOT flip
-    // the sign, verified against examples/rashba_edelstein_graphene.py's pure-Rashba
-    // case (sign_convention=+1).
-    //
-    // For EVEN NumVelocities (p%4 in {0,2}) it DOES flip the sign -- but which sign is
-    // needed depends on a distinction the original calibration never tested: whether
-    // the two vertex operators A, B are the SAME operator (e.g. sigma_xx: A=B=v_x,
-    // a longitudinal/self-correlation response) or DIFFERENT, direction-mixing
-    // operators (e.g. spin Hall: A={v_x,s_z}/2, B=v_y, an antisymmetric Hall-type
-    // response). By the cyclic property of the trace, Gamma_mn(A,B) = Gamma_nm(B,A)
-    // always; when A=B this makes the (pre-Hermitization) Gamma matrix genuinely
-    // symmetric under m<->n, so store_custom_two's Hermitization forces the FINAL
-    // stored Gamma to be real (Hermitian + symmetric = real), whereas for A!=B
-    // (spin Hall) Gamma stays genuinely complex. The original sign_convention=-1 for
-    // p%4==2 was calibrated ONLY against the A!=B spin-Hall plateau
-    // (docs/documentation/examples/custom_vertex_operators.md: sigma_sz_xy ~ -2.02);
-    // it silently assumed every p%4==2 vertex pair is of that antisymmetric type.
-    // Found wrong empirically (2026-08): reconstructing sigma_xx via custom_two(vx,vx)
-    // on a MoS2 lattice gave a result anti-correlated (r=-0.95) with KITE's
-    // independently-implemented conductivity_dc(direction='xx') on the identical
-    // lattice/config -- i.e. exactly the wrong sign for the A=B case. Confirmed by
-    // Gamma's own realness: spin Hall's stored Gamma is 94% imaginary-weighted
-    // (sum|Im|/sum(|Re|+|Im|)), MoS2 sigma_xx's is 90% real-weighted (the residual
-    // ~10% is stochastic noise, not signal) -- a robust, well-separated runtime
-    // signal for which calibration applies, requiring no change to the (unaffected,
-    // still-passing) A!=B branch. A==B pairs can only ever have EVEN NumVelocities
-    // (identical operators contain the same number of "v" tokens, so the total is
-    // always 2x that count), so the odd branch above is provably unaffected by this
-    // distinction and needs no equivalent check.
-    U sign_convention;
-    if (p % 2 == 0) {
-        U imag_weight = Gamma.imag().cwiseAbs().sum();
-        U real_weight = Gamma.real().cwiseAbs().sum();
-        bool gamma_is_real = imag_weight < 0.5 * (real_weight + imag_weight);
-        sign_convention = gamma_is_real ? 1.0 : -1.0;
-    } else {
-        sign_convention = 1.0;
-    }
-
-    response = response*(sign_convention*den*energy_scale_correction);
+    response = response*(den*energy_scale_correction);
 
     save_to_file(response);
 }
