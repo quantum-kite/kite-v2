@@ -74,11 +74,12 @@ def test_a_one_dimensional_lattice_is_refused(tmp_path):
     assert not (tmp_path / "d1.h5").exists(), "a 1D lattice still wrote an HDF5"
 
 
+# The refusal says no and says what to do instead. It is not a tutorial: the
+# zero-dimensional case and the moment-count advice were cut on 14/12/2026,
+# and this list was cut with them.
 @pytest.mark.parametrize("phrase", [
     "not implemented",
     "leaves the second direction uncoupled",
-    "Section_4_G_molecules",
-    "resolution must stay coarser than the level spacing",
 ])
 def test_the_refusal_explains_what_to_do_instead(tmp_path, phrase):
     # The message is wrapped, so compare on collapsed whitespace.

@@ -1562,18 +1562,9 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     # if bounds are not specified, find a rough estimate
     if not config.energy_scale:
 
-        # The estimate diagonalises the Bloch Hamiltonian the lattice already
-        # defines, so the clean term is exact on the scan grid, and adds the
-        # disorder contributions additively (Weyl). It supersedes the earlier
-        # `max_onsite + 6*max_hopping`, which assumed coordination six and
-        # ignored disorder entirely: for graphene it returned twice the true
-        # half-bandwidth, halving the resolution at fixed num_moments, while for
-        # a simple cubic lattice it landed the band edge exactly on +-1.
-        #
-        # `modification` is a named parameter of this function, so it is never
-        # in **kwargs -- reading it from there leaves the field branch dead and
-        # the Gershgorin path unreachable. It is also never None here: the
-        # default is set further up.
+        # Diagonalises the Bloch Hamiltonian the lattice already defines and adds
+        # the disorder on top. `modification` is a named parameter, never in
+        # **kwargs.
         try:
             e_min, e_max = estimate_bounds(
                 lattice, disorder=disorder,
@@ -1581,12 +1572,9 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
                 magnetic_field=bool(modification.magnetic_field
                                     or modification.flux))
         except Exception as exc:
-            # Only the band-edge scan can realistically fail: it diagonalises
-            # H(k) over a grid and inverts the lattice vectors. Retry on the
-            # Gershgorin path, which needs neither -- and which still accounts
-            # for the disorder and still carries the margin. Never fall back to
-            # a bound that drops either, because both omissions are silent: a
-            # too-narrow range diverges the recursion and still exits 0.
+            # Only the scan can realistically fail. Retry on Gershgorin, which
+            # still carries the disorder and the margin -- never fall back to a
+            # bound dropping either, since a narrow range diverges and exits 0.
             print('Band-edge scan failed ({}); using the Gershgorin row sum.'
                   .format(type(exc).__name__))
             e_min, e_max = estimate_bounds(
@@ -1606,11 +1594,9 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     space_size = vectors.shape[0]
     vectors = vectors[:, 0:space_size]
 
-    # KITEx implements D=2 and D=3 as explicit template specializations of
-    # KPM_Vector; D=1 resolves to the primary template, whose methods are empty
-    # stubs. It compiles, runs and reports success, and every moment comes back
-    # zero -- including mu_0, which is 1 by normalisation. Stop here instead,
-    # where the message can say what to do about it.
+    # KITEx specializes KPM_Vector for D=2 and D=3; D=1 falls through to the
+    # primary template, whose methods are empty stubs (Vector/KPM_Vector.cpp).
+    # It runs, reports success, and returns every moment zero.
     if space_size == 1:
         raise SystemExit(
             'One-dimensional lattices are not implemented in KITEx.\n'
@@ -1619,29 +1605,19 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
             '  with no error, so it is rejected here instead.\n'
             '\n'
             '  Build it as a 2D lattice that leaves the second direction\n'
-            '  uncoupled. KITE then holds many independent copies at once and the\n'
-            '  stochastic trace averages over all of them, which is cheaper than\n'
-            '  one chain, not dearer. For a chain, hop along x only:\n'
+            '  uncoupled -- KITE then averages the trace over all the copies at\n'
+            '  once. For a chain, hop along x only:\n'
             '\n'
             '      lattice = kite.lattice.Lattice(a1=[1, 0], a2=[0, 1])\n'
             '      lattice.add_sublattices([\'A\', [0, 0], 0.0])\n'
             '      lattice.add_hoppings([[-1, 0], \'A\', \'A\', -t])   # x only\n'
             '      configuration = kite.Configuration(..., length=[8192, 16], ...)\n'
             '\n'
-            '  The same construction carries a zero-dimensional system: put every\n'
-            '  site in the unit cell and give it only [0, 0] hoppings, as the\n'
-            '  molecule examples under examples/paper/Section_4_G_molecules do.\n'
-            '\n'
-            '  Keep the repeated direction short, make the chains long, and keep\n'
-            '  num_moments modest: the energy resolution must stay coarser than\n'
-            '  the level spacing of a finite chain, or KPM resolves the individual\n'
-            '  levels instead of the band.')
+            '  Keep the repeated direction short and the chains long.')
 
-    # The real-space map drivers are compiled only for a complex Hamiltonian:
-    # SimulationLDoS.cpp:78 and SimulationSpectral.cpp:82 wrap their whole body
-    # in `if constexpr (is_tt<std::complex, T>::value)`. With is_complex=False
-    # KITEx prints "Calculating LDoS." and exits successfully having written no
-    # Map dataset at all. Stop here instead, where the message can say what to do.
+    # The map drivers are compiled only for a complex Hamiltonian --
+    # SimulationLDoS.cpp:78 and SimulationSpectral.cpp:82 both wrap their body
+    # in `if constexpr (is_tt<std::complex, T>::value)`. Real runs write no Map.
     complex_only = []
     if calculation.get_ldos_map:
         complex_only.append('ldos_map')
@@ -1786,15 +1762,11 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     # orbital_to in unit cell [i, j, k] is defined  as [i, j, k] x [1, 3, 9] + relative_orbital_num*3**3 3D
     # relative index of orbital_from is unique as only hoppings from the orbitals in the initial unit cell are exported
     for h in hoppings:
-        # The destination is packed into one integer as
-        #     orbital * 3**D + sum_d (n_d + 1) * 3**d
-        # so the cell field is exactly D base-3 digits: -1, 0, +1 and nothing
-        # else. A component of 2 does not reach a further cell -- it carries
-        # into the digit above, which for the last direction is the ORBITAL
-        # field. The result is a bond to a different orbital at shorter range:
-        # a valid file, a clean run, and the spectrum of a different
-        # Hamiltonian. The structural-disorder path already refuses this (see
-        # add_local_bond_disorder); the Hamiltonian path did not.
+        # The destination packs as orbital * 3**D + sum_d (n_d + 1) * 3**d, so
+        # the cell field is exactly D base-3 digits. A component of 2 carries
+        # into the digit above -- for the last direction, the ORBITAL field --
+        # giving a valid file describing a different Hamiltonian. The
+        # structural-disorder path already refuses this; this one did not.
         relative_index = np.asarray(h['relative_index'])
         if np.any(np.abs(relative_index) > 1):
             raise SystemExit(
@@ -1924,12 +1896,9 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     # space dimension of the lattice 1D, 2D, 3D
     f.create_dataset('DIM', data=space_size, dtype='u4')
     # lattice vectors. Size is same as DIM
-    # Geometry is stored single precision on purpose: the lattice vectors set
-    # bond directions and the unit-cell area, which single precision carries to
-    # about seven significant figures -- far finer than any model parameter a
-    # user supplies. KITEx reads the field with get_hdf5<double>
-    # (LatticeStructure.cpp:25) and HDF5 widens on read. The hoppings keep their
-    # own precision, chosen by Configuration(precision=...).
+    # Single precision on purpose: the vectors set bond directions and the cell
+    # area to about seven significant figures, far finer than any model
+    # parameter. KITEx reads the field as double (LatticeStructure.cpp:25).
     f.create_dataset('LattVectors', data=vectors, dtype=np.float32)
     # position for each atom
     f.create_dataset('OrbPositions', data=position, dtype=np.float64)
@@ -2005,10 +1974,8 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     grp_dis = grp.create_group('Disorder')
 
     if disorder:
-        # A Disorder object that was constructed but never given an
-        # add_disorder() call leaves _orbital as an empty list, and the
-        # comparison below then raises a TypeError that names neither the
-        # object nor the omission.
+        # Never given an add_disorder() call, _orbital stays an empty list and
+        # the comparison below raises a TypeError naming neither cause.
         if len(np.asarray(disorder._orbital).shape) < 2:
             raise SystemExit(
                 'Disorder: the Disorder object passed to config_system has no '
@@ -2387,10 +2354,9 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
         grpc_p.create_dataset('NumDisorder', data=num_disorder, dtype=np.int32)
         grpc_p.create_dataset('mean_value', data=mean_value, dtype=np.int32)
         grpc_p.create_dataset('width', data=width, dtype=np.float32)
-        # The seeded state carries one amplitude per orbital of the unit cell. A
-        # shorter or longer spinor is not caught downstream: KITEx reads a fixed
-        # stride, so a mismatched row silently seeds the wrong orbitals rather
-        # than failing.
+        # One amplitude per orbital of the unit cell. KITEx sizes the buffer
+        # Zero(r.Orb, n_k) and reads into it (SimulationGaussianWavePacket.cpp:113),
+        # so a mismatched row seeds the wrong orbitals instead of failing.
         spinor_arr = np.asmatrix(np.asarray(spinor)).astype(config.type)
         if spinor_arr.shape[1] != total_orbitals:
             raise SystemExit(
