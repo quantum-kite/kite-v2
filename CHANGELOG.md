@@ -161,6 +161,26 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Changed
 
+- The automatic energy scale, used whenever `#!python spectrum_range` is not given, now
+  comes from the model rather than from a rule of thumb. It was
+  `#!python max_onsite + 6*max_hopping`, which assumes every site has six neighbours and
+  ignores disorder entirely: for graphene it returned twice the true half-bandwidth, halving
+  the resolution at a given `#!python num_moments`, while for a simple cubic lattice it put
+  the band edge exactly on ±1, where the Chebyshev reconstruction weight diverges. KITE now
+  diagonalises the Bloch Hamiltonian the lattice already defines and adds the disorder
+  contributions on top. If the band-edge scan cannot run, it falls back to a Gershgorin row
+  sum, which still accounts for the disorder and still carries the headroom — never to a
+  bound that quietly drops either, since a too-narrow range diverges the recursion and the
+  run still exits 0.
+
+- The headroom left between the estimated spectrum and ±1 is 10%, not 1%. The two failure
+  modes are asymmetric: padding too much costs resolution linearly, while padding too little
+  puts eigenvalues outside the interval where the recursion is defined, and that failure is
+  silent. A little Anderson disorder the caller forgot to pass is enough to cross a 1%
+  margin, the clean band edges are exact only on the scan grid, and the Gaussian tail cut is
+  a probability rather than a bound. Taken with the change above, the default is still
+  substantially tighter than before: for graphene the exported scale goes from 6.0 to 3.3.
+
 - The lattice vectors are stored single precision. Geometry does not need double: the
   vectors set bond directions and the unit-cell area, which single precision carries to
   about seven significant figures, far finer than any model parameter a user supplies, and

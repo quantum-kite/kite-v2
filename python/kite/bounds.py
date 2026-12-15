@@ -41,7 +41,17 @@ __all__ = ["estimate_bounds", "clean_band_extrema", "gershgorin_bound"]
 DEFAULT_GAUSSIAN_LAMBDA = 8.0
 
 #: Fractional headroom left between the spectrum and +-1.
-DEFAULT_MARGIN = 0.01
+#:
+#: 10%, not the ~1% that Weisse's epsilon suggests. The asymmetry of the two
+#: failure modes decides it: padding too much costs resolution linearly, since
+#: sigma = pi*energy_scale/M, while padding too little puts eigenvalues outside
+#: [-1, 1], where the recursion diverges and the run still exits 0 with
+#: meaningless numbers and no warning. A little Anderson disorder that the
+#: caller forgot to pass, or a structural defect increment, is enough to cross
+#: a 1% margin. Two further reasons rule out 1% on their own: the clean term is
+#: exact only on the scan grid, not as a theorem, and the Gaussian tail cut is
+#: a probability rather than a bound (Random.cpp:49 draws unbounded).
+DEFAULT_MARGIN = 0.10
 
 
 def clean_band_extrema(lattice, grid=24):

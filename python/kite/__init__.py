@@ -1562,20 +1562,37 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
     # if bounds are not specified, find a rough estimate
     if not config.energy_scale:
 
-        max_hopping_energy = 0
-        for name, hop in lattice.hoppings.items():
-            hopping_energy = np.max(np.abs(hop.energy))
-            if hopping_energy > max_hopping_energy:
-                max_hopping_energy = hopping_energy
-
-        max_onsite_energy = 0
-        for name, sub in lattice.sublattices.items():
-            onsite_energy = np.max(np.abs(sub.energy))
-            if onsite_energy > max_onsite_energy:
-                max_onsite_energy = onsite_energy
-
-        bound = max_onsite_energy + 6 * max_hopping_energy
-        e_min, e_max = - bound, bound
+        # The estimate diagonalises the Bloch Hamiltonian the lattice already
+        # defines, so the clean term is exact on the scan grid, and adds the
+        # disorder contributions additively (Weyl). It supersedes the earlier
+        # `max_onsite + 6*max_hopping`, which assumed coordination six and
+        # ignored disorder entirely: for graphene it returned twice the true
+        # half-bandwidth, halving the resolution at fixed num_moments, while for
+        # a simple cubic lattice it landed the band edge exactly on +-1.
+        #
+        # `modification` is a named parameter of this function, so it is never
+        # in **kwargs -- reading it from there leaves the field branch dead and
+        # the Gershgorin path unreachable. It is also never None here: the
+        # default is set further up.
+        try:
+            e_min, e_max = estimate_bounds(
+                lattice, disorder=disorder,
+                disorder_structural=disorder_structural,
+                magnetic_field=bool(modification.magnetic_field
+                                    or modification.flux))
+        except Exception as exc:
+            # Only the band-edge scan can realistically fail: it diagonalises
+            # H(k) over a grid and inverts the lattice vectors. Retry on the
+            # Gershgorin path, which needs neither -- and which still accounts
+            # for the disorder and still carries the margin. Never fall back to
+            # a bound that drops either, because both omissions are silent: a
+            # too-narrow range diverges the recursion and still exits 0.
+            print('Band-edge scan failed ({}); using the Gershgorin row sum.'
+                  .format(type(exc).__name__))
+            e_min, e_max = estimate_bounds(
+                lattice, disorder=disorder,
+                disorder_structural=disorder_structural,
+                magnetic_field=True)
         print('Using default bounds: ({:.2f}, {:.2f}) eV.'.format(e_min, e_max))
 
         config._energy_scale = (e_max - e_min) / 2.0
