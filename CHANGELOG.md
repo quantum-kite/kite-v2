@@ -8,6 +8,13 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- `#!bash examples/dos_vacancies.py` ignored its own hopping parameter.
+  `#!python honeycomb_lattice()` takes `#!python t` as an argument and then overwrote it
+  with 2.8 eV, contradicting both its own signature and the module docstring's statement
+  that energies are in units of |t| = 1. With automatic scaling that put the exported
+  energy scale at 16.8 where the documented unit was 1, so every energy a reader compared
+  against the page was out by that factor.
+
 - Four model definitions that KITE cannot represent were accepted at export and produced a
   file that ran cleanly and described a different system. A hopping whose
   `#!python relative_index` reaches past the first-neighbour unit cell is now refused: the
