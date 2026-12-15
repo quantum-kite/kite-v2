@@ -136,12 +136,13 @@ the charge velocity $B=\hat v_y$.
 **Verified result.** The Kubo-Bastin post-processing yields a genuinely **flat plateau** at
 
 $$
-\sigma^{s_z}_{xy}\approx -2.02
+\sigma^{s_z}_{xy}\approx +1
 $$
 
-across the bulk gap ($|E|\lesssim 0.74\,t$), consistent with the expected quantized $\mathbb Z_2$ spin Hall
-value — the plateau's *existence* and *flatness* are the physics being demonstrated at this lattice size, not
-a claim of an exact quantized integer. The overall sign of $\sigma^{s_z}_{xy}$ is fixed by the arbitrary choice
+across the bulk gap ($|E|\lesssim 0.74\,t$), the quantized $\mathbb Z_2$ value. At the example's size and
+moment count a single run lands within about 1% of it, and two runs differ from each other by about that
+much, so treat the plateau's *existence* and *flatness* as the physics here, not the last digit. Raising
+`#!python moments` to 1024 brings it to $+1.004$. The overall sign of $\sigma^{s_z}_{xy}$ is fixed by the arbitrary choice
 of which spin is assigned $+\tfrac12$ in the `l0` matrix — flipping every `l0` entry flips the sign of the
 plateau; this is a genuine convention, not a physical ambiguity.
 
@@ -161,12 +162,12 @@ mobility gap and the plateau degrades.
 
 **Verified trend:**
 
-| $W/t$ | behavior |
-|---|---|
-| $0$ | flat plateau $\approx -2.0$ |
-| $0.5$ | still flat (well below the gap) |
-| $1.0$ | visibly rounding (comparable to the gap) |
-| $2.0$ | washed out to $\approx -0.4$ (well past the gap) |
+| $W/t$ | plateau | behavior |
+|---|---|---|
+| $0$ | $+0.99$ | flat |
+| $0.5$ | $+1.01$ | still flat (well below the gap) |
+| $1.0$ | $+0.97$ | visibly rounding (comparable to the gap) |
+| $2.0$ | $+0.19$ | washed out (well past the gap) |
 
 Two implementation points worth flagging. First, the manual `#!python spectrum_range` must bound the *actual*
 spectrum including the disorder spread — a fixed clean-model range would let eigenvalues spill outside the
