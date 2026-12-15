@@ -8,6 +8,16 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- Six KITE-tools readers used a parameter other than the one asked for.
+  `#!bash --CondOpt2` without `#!bash -R` used its own sentinel, -8.8888, as the frequency
+  ratio instead of the built-in 1. `#!bash --CondOpt1` ignored the temperature in the file
+  and used the 0.001 eV default. `#!bash --ARPES` and `#!bash --CustomTwo` read their
+  temperature and Fermi range as if already rescaled, and `#!bash --CustomTwo` divided its
+  temperature by the energy scale a second time. At zero temperature the readers returned
+  NaN at the chemical potential rather than the limit. Every reader now also says whether
+  the energy grid resolves the temperature asked for, and marks a value `(default)` only
+  when it really is one.
+
 - `#!bash examples/dos_vacancies.py` ignored its own hopping parameter.
   `#!python honeycomb_lattice()` takes `#!python t` as an argument and then overwrote it
   with 2.8 eV, contradicting both its own signature and the module docstring's statement

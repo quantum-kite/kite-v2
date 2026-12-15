@@ -76,6 +76,7 @@ bool customtwo<T, DIM>::is_required(){
 template <typename T, unsigned DIM>
 void customtwo<T, DIM>::set_default_parameters(){
     double scale = systemInfo->energy_scale;
+    double shift = systemInfo->energy_shift;
 
     NEnergies = 513;
     default_NEnergies = true;
@@ -88,8 +89,12 @@ void customtwo<T, DIM>::set_default_parameters(){
     default_energy_limits = true;
 
     NFermiEnergies = 100;
-    minFermiEnergy = -1.0/scale;
-    maxFermiEnergy = 1.0/scale;
+    // +-1 eV, which on a shifted spectrum is not +-1/scale: the shift has to
+    // come off first, exactly as conductivity_dc does it and as this file's own
+    // -F override already did. Without it the default window was displaced by
+    // energy_shift.
+    minFermiEnergy = (-1.0 - shift)/scale;
+    maxFermiEnergy = ( 1.0 - shift)/scale;
     default_NFermi = true;
     default_mFermi = true;
     default_MFermi = true;
@@ -123,10 +128,12 @@ bool customtwo<T, DIM>::fetch_parameters(){
     }
     NumMoments = numMomentsA;
 
-    T temp_from_file;
     try{
-        get_hdf5(&temp_from_file, &file, (char*)(dirName+"Temperature").c_str());
-        temperature = temp_from_file / systemInfo->energy_scale;
+        // The temperature (kb*T) is in energy units, and the python script has
+        // already divided it by SCALE -- same convention and same dataset shape
+        // as conductivity_dc, whose read this mirrors. Dividing again here ran
+        // every custom_two at T/SCALE.
+        get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str());
         beta = 1.0/temperature;
         default_temp = false;
     } catch(H5::Exception& e){}
@@ -218,7 +225,8 @@ void customtwo<U, DIM>::printCustomTwo(){
         "   Num integration points: "  << NEnergies                     << ((default_NEnergies)?    " (default)":"") << "\n"
         "   Num Chebyshev moments: "   << NumMoments << "\n"
         "   Number of velocity operators across both vertices: " << NumVelocities <<
-        " (NumVelocities mod 4 = " << p << " -> physical component is " << component << ")\n";
+        " (NumVelocities mod 4 = " << p << " -> physical component is " << component << ")\n"
+    << fermi_resolution_line(double(temperature), (maxEnergy - minEnergy)/double(NEnergies - 1));
 }
 
 template <typename U, unsigned DIM>
