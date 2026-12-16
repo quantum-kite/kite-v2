@@ -5,39 +5,26 @@
     #                         Home page: quantum-kite.com                    #
     ##########################################################################
 
-    Physics
-    -------
-    Extension of examples/kane_mele_spin_hall.py: the same honeycomb
-    Kane-Mele lattice and the same Kubo-Bastin custom_two spin Hall
-    calculation, but now with onsite (Anderson-type) disorder added on all
-    4 sublattices via kite.Disorder, swept over disorder strength W (in
-    units of the clean hopping t). The clean model's bulk gap is
-    ~1.56*t (confirmed by the already-verified clean example's actual flat
-    plateau region, mu in [-0.74, 0.74]*t). Expectation: the spin Hall
-    plateau should stay flat/robust for W well below the gap scale (W=0,
-    0.5) and visibly degrade/round off once W approaches or exceeds the gap
-    scale (W=1.0, 2.0), as disorder-induced level broadening starts to
-    close/smear the topological gap.
+    Same lattice and the same custom_two spin Hall calculation as
+    examples/kane_mele_spin_hall.py, with onsite (Anderson) disorder of
+    strength W added on all 4 sublattices and swept.
 
-    This is a laptop-fast qualitative demo, not a disorder-averaged
-    high-precision study: num_disorder_ is kept small (1 for the clean
-    W=0 run, a handful of realizations for W>0) to keep runtime short, so
-    the larger-W curves are expected to be visibly noisy rather than
-    smooth -- see the honest reporting in the module-level results this
-    script prints, and don't over-interpret small wiggles in those curves
-    as physical structure.
+    The clean bulk gap is E_g = 6*sqrt(3)*t2 ~ 1.56 t, so the plateau runs
+    over |mu| < 3*sqrt(3)*t2 ~ 0.78 t. It stays quantized while disorder is
+    well below the gap and is gone by W = 2 t.
 
-    Everything else (lattice construction, operator definitions, sign
-    convention, Kubo-Bastin post-processing) is exactly as documented in
-    examples/kane_mele_spin_hall.py and examples/kane_mele_spin_hall_process.py
-    -- this file only adds the disorder loop and imports `kane_mele()` and
-    `spin_hall()` rather than duplicating them.
+    This is a small system (64x64 unit cells, 4 orbitals = 16384 sites) kept
+    laptop-fast. The stochastic trace error scales as 1/sqrt(num_random * D)
+    (see docs/documentation/optimization.md), so a small D needs more random
+    vectors: num_random_=1 is not enough here and leaves the curves visibly
+    noisy. For a large-system quantized Hall plateau see the Haldane example.
+    Do not over-interpret small wiggles in these curves as physical structure.
 
     Units: energy in units of hopping |t| = 1, length in nm.
-    Last updated: 22/07/2026
+    Last updated: 16/12/2026
 """
 
-__all__ = ["main"]
+__all__ = ["main", "plot"]
 
 import kite
 import numpy as np
@@ -46,7 +33,7 @@ from kite import custom
 from kane_mele_spin_hall import kane_mele
 
 
-def main(W, t=1.0, t2=0.15, moments=256, num_disorder=1,
+def main(W, t=1.0, t2=0.15, moments=256, num_random=10, num_disorder=4,
          output_file=None):
     """Prepare the input file for KITEx (spin Hall via custom_two) with
     onsite disorder of uniform width W (in units of t) on all 4
@@ -57,22 +44,11 @@ def main(W, t=1.0, t2=0.15, moments=256, num_disorder=1,
     nx = ny = 2
     lx = ly = 64
 
-    # Manual spectrum_range must safely bound the ACTUAL spectrum (clean
-    # bandwidth + disorder spread), not just the clean bandwidth -- KPM's
-    # Chebyshev recursion is only stable if every eigenvalue of H lands
-    # inside the rescaled [-1, 1] domain; eigenvalues that spill outside
-    # the chosen manual range make T_m(H) blow up exponentially with m
-    # (found the hard way: at W=2.0 with the clean example's fixed [-4, 4]
-    # range, the raw KITEx moments overflowed to ~1e160 and the
-    # post-processed sigma_xy diverged to ~1e162 -- not "noisy", genuinely
-    # numerically broken). The clean model's own bandwidth is ~3.0*t
-    # (checked numerically on a k-grid); KITE's Uniform(mean=0, W) disorder
-    # draws onsite energies uniformly on [-sqrt(3)*W, +sqrt(3)*W] (see the
-    # comment further below), so the worst-case total spread is
-    # 3.0 + sqrt(3)*W. A 20% safety margin, rounded up to the nearest 0.5,
-    # gives the half-range used below; W=0 reduces to exactly [-4, 4],
-    # matching examples/kane_mele_spin_hall.py's own already-verified
-    # config for a direct, apples-to-apples W=0 comparison.
+    # spectrum_range must bound the ACTUAL spectrum, clean bandwidth plus
+    # disorder spread, or the Chebyshev recursion diverges and the run still
+    # exits 0. Uniform(0, W) draws onsite energies on [-sqrt(3)W, +sqrt(3)W],
+    # so the worst case is 3.0 + sqrt(3)*W, taken with a 20% margin. W = 0
+    # reduces to [-4, 4], matching examples/kane_mele_spin_hall.py.
     clean_bandwidth = 3.0
     half_range = max(4.0, np.ceil(1.2 * (clean_bandwidth + np.sqrt(3) * W) * 2) / 2)
 
@@ -103,32 +79,21 @@ def main(W, t=1.0, t2=0.15, moments=256, num_disorder=1,
 
     calculation.custom_two(
         stream_=[A, B],
-        num_random_=1,
+        num_random_=num_random,
         num_disorder_=num_disorder,
         num_points_=1000,
         temperature_=0.01,
     )
 
-    # W == 0: pass NO Disorder object at all (kite.config_system's
-    # `disorder` kwarg defaults to None). A Disorder() instance with no
-    # add_disorder() calls is truthy but has empty internal arrays, which
-    # crashes config_system's `disorder._orbital > -1` check -- this is a
-    # real bug in python/kite/__init__.py (out of scope to fix here, per the
-    # "do not edit python/kite/*" constraint), so the clean case must skip
-    # Disorder entirely rather than construct an empty one.
+    # W == 0 must pass no Disorder object at all: an empty Disorder() is
+    # truthy but has empty arrays, which crashes config_system's
+    # `disorder._orbital > -1` check.
     disorder = None
     if W > 0:
         disorder = kite.Disorder(lattice)
         for sub in ['Aup', 'Bup', 'Adn', 'Bdn']:
-            # Uniform(mean=0, W): confirmed against Src/Tools/Random.cpp
-            # (KPMRandom<T>::uniform), the 2nd argument is the RMS
-            # (standard deviation) of the box distribution, not its
-            # half-width -- KITE draws onsite disorder uniformly on
-            # [-sqrt(3)*W, +sqrt(3)*W]. What matters for this qualitative
-            # washout demo is that W sets the disorder ENERGY SCALE in
-            # units of t; the sqrt(3) box/RMS factor doesn't change the
-            # qualitative W=0/0.5 (below gap) vs W=1.0/2.0 (at/above gap)
-            # comparison being made here.
+            # 2nd argument is the RMS, not the box half-width
+            # (Src/Tools/Random.cpp, KPMRandom<T>::uniform).
             disorder.add_disorder(sub, 'Uniform', 0.0, W)
 
     if output_file is None:
@@ -144,7 +109,47 @@ def main(W, t=1.0, t2=0.15, moments=256, num_disorder=1,
     return output_file
 
 
+def plot(files, out_png):
+    """Plot sigma^{s_z}_xy(mu) for the sweep. `files` is [(label, h5), ...]."""
+    import matplotlib.pyplot as plt
+    from kane_mele_spin_hall_process import spin_hall
+
+    plt.rcParams.update({
+        'font.family': 'sans-serif', 'font.size': 11, 'axes.grid': False,
+        'axes.labelsize': 12, 'axes.spines.top': True, 'axes.spines.right': True,
+        'xtick.direction': 'in', 'ytick.direction': 'in',
+        'xtick.top': True, 'ytick.right': True,
+        'legend.frameon': False, 'legend.fontsize': 10, 'lines.linewidth': 1.6,
+    })
+    styles = [('0.45', '--'), ('#825f87', '-'), ('#7bb274', '-'), ('#3778bf', '-')]
+
+    mus = np.linspace(-2.0, 2.0, 401)
+    fig, ax = plt.subplots(figsize=(6.0, 4.4), dpi=150)
+    for (label, path), (color, ls) in zip(files, styles):
+        ax.plot(mus, spin_hall(path, mus)[1], color=color, ls=ls, label=label)
+    ax.set_xlim(-2, 2)
+    ax.set_ylim(-0.2, 1.2)
+    ax.set_xlabel(r'$\mu$ (t)')
+    ax.set_ylabel(r'$\sigma^{s_z}_{xy}$ ($e^2/h$)')
+    ax.legend(loc='upper left')
+    fig.tight_layout()
+    fig.savefig(out_png)
+    plt.close(fig)
+    return out_png
+
+
 if __name__ == "__main__":
+    # 40 samples per curve. The clean run splits them differently because with
+    # no disorder there is nothing to average between realizations.
     for W in (0.0, 0.5, 1.0, 2.0):
-        num_dis = 1 if W == 0.0 else 3
-        main(W, num_disorder=num_dis)
+        if W == 0.0:
+            main(W, num_random=40, num_disorder=1)
+        else:
+            main(W, num_random=10, num_disorder=4)
+
+    # Then run ../build/KITEx on each file, and:
+    #   plot([("W = 0 (clean)", "kane_mele_spin_hall_disorder_W0-output.h5"),
+    #         ("W = 0.5 t",     "kane_mele_spin_hall_disorder_W0.5-output.h5"),
+    #         ("W = 1 t",       "kane_mele_spin_hall_disorder_W1-output.h5"),
+    #         ("W = 2 t",       "kane_mele_spin_hall_disorder_W2-output.h5")],
+    #        "kane_mele_spin_hall.png")

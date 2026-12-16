@@ -139,7 +139,7 @@ $$
 \sigma^{s_z}_{xy}\approx +1
 $$
 
-across the bulk gap ($|E|\lesssim 0.74\,t$), the quantized $\mathbb Z_2$ value. At the example's size and
+across the bulk gap ($|E|\lesssim 0.78\,t$), the quantized $\mathbb Z_2$ value. At the example's size and
 moment count a single run lands within about 1% of it, and two runs differ from each other by about that
 much, so treat the plateau's *existence* and *flatness* as the physics here, not the last digit. Raising
 `#!python moments` to 1024 brings it to $+1.004$. The overall sign of $\sigma^{s_z}_{xy}$ is fixed by the arbitrary choice
@@ -151,9 +151,8 @@ plateau; this is a genuine convention, not a physical ambiguity.
 `#!python examples/kane_mele_spin_hall_disorder.py` adds on-site (Anderson) disorder of uniform width $W$ on
 all four sublattices and sweeps $W$. Physically, the $\mathbb Z_2$ invariant — and hence the quantized plateau
 — is protected as long as (i) the bulk mobility gap survives and (ii) time-reversal symmetry is preserved on
-average. On-site potential disorder respects TRS, so for $W$ well below the gap the plateau should be
-essentially untouched; once $W$ approaches and exceeds $E_g\approx1.56\,t$, disorder broadening closes the
-mobility gap and the plateau degrades.
+average. On-site potential disorder respects TRS, so for weak disorder the plateau is essentially
+untouched. As $W$ grows the plateau narrows rather than losing its value, and by $W = 2\,t$ it is gone.
 
 <figure>
     <img src="../../../assets/images/custom_vertex_operators/kane_mele_spin_hall.png" style="width: 34em;" />
@@ -164,16 +163,17 @@ mobility gap and the plateau degrades.
 
 | $W/t$ | plateau | behavior |
 |---|---|---|
-| $0$ | $+0.99$ | flat |
-| $0.5$ | $+1.01$ | still flat (well below the gap) |
-| $1.0$ | $+0.97$ | visibly rounding (comparable to the gap) |
-| $2.0$ | $+0.19$ | washed out (well past the gap) |
+| $0$ | $+1.00$ | flat, widest |
+| $0.5$ | $+1.00$ | still flat, slightly narrower |
+| $1.0$ | $+0.99$ | quantized value holds, plateau clearly narrower |
+| $2.0$ | $+0.18$ | washed out |
 
 Two implementation points worth flagging. First, the manual `#!python spectrum_range` must bound the *actual*
 spectrum including the disorder spread — a fixed clean-model range would let eigenvalues spill outside the
-rescaled $[-1,1]$ Chebyshev domain and make $T_m(\hat H)$ diverge exponentially. Second, this is a fast
-qualitative demo (`#!python num_disorder_` = 1–3), so the large-$W$ curves are legitimately noisy — small
-wiggles there are stochastic, not physical structure.
+rescaled $[-1,1]$ Chebyshev domain and make $T_m(\hat H)$ diverge exponentially. Second, this is a small
+system, and the stochastic-trace error scales as $1/\sqrt{R\,D}$ (see [Optimization][optimization]), so it
+needs more random vectors than a large one: the example uses 40 samples per curve. The curves are still
+legitimately noisy — do not read physical structure into small wiggles.
 
 !!! example
 
@@ -184,6 +184,7 @@ wiggles there are stochastic, not physical structure.
 [^1]: J. H. García, L. Covaci, and T. G. Rappoport, [Phys. Rev. Lett. **114**, 116602 (2015)](https://doi.org/10.1103/PhysRevLett.114.116602).
 [^2]: C. L. Kane and E. J. Mele, [Phys. Rev. Lett. **95**, 226801 (2005)](https://doi.org/10.1103/PhysRevLett.95.226801).
 
+[optimization]: ../optimization.md
 [calculation-conductivity_dc]: ../../api/kite.md#calculation-conductivity_dc
 [calculation-conductivity_optical]: ../../api/kite.md#calculation-conductivity_optical
 [calculation-custom_two]: ../../api/kite.md#calculation-custom_two
