@@ -120,13 +120,13 @@ Three structural checks, cheap and independent of any absolute-normalization amb
 
 <figure>
     <img src="../../../assets/images/custom_vertex_operators/rashba_edelstein_graphene_pureR.png" style="width: 34em;" />
-    <figcaption>$\chi_{yx}(\mu)$ near $\mu=0$, $\lambda_R=+0.1t$ and $\lambda_R=-0.1t$: an exact
-    odd function, crossing zero at $\mu=0$, the two curves exact mirror images of each
-    other.</figcaption>
+    <figcaption>$\chi_{yx}(\mu)$ near $\mu=0$, $\lambda_R=+0.1t$ and $\lambda_R=-0.1t$: odd in
+    $\mu$, crossing zero at $\mu=0$, the two curves mirror images of each other to within
+    the sampling noise of a single disorder realization.</figcaption>
 </figure>
 
-Checks (1)–(3) are all visibly satisfied: both curves are clearly nonzero, and they are exact
-mirror images through the origin.
+Checks (1)–(3) are all visibly satisfied: both curves are clearly nonzero, and they mirror
+each other through the origin.
 
 !!! example
 

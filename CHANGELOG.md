@@ -21,6 +21,10 @@ All notable changes to KITE are recorded here. The format follows
   model as configured. The run used to finish, exit 0 and write moments of order 1e85
   against a physical bound of 1.
 
+- The pure-Rashba figure on the Rashba-Edelstein page showed $\chi_{yx}$ at twice its size.
+  It was generated before the two-velocity normalisation was corrected, and has been
+  regenerated from a fresh run.
+
 - A hopping address that decodes outside the lattice is refused with a diagnostic. A
   destination cell written as a negative number used to pass the check and crash KITEx
   with a segmentation fault while reading past the orbital table.
