@@ -8,6 +8,22 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- KITEx now stops when the rescaled spectrum is not contained in $[-1, 1]$. Chebyshev
+  polynomials are bounded by 1 there, so a recursion whose norm grows instead says the
+  `#!python spectrum_range` does not cover the model as configured. The run used to finish,
+  exit 0 and write moments of order 1e85 against a physical bound of 1.
+
+- Four more models that KITEx cannot represent, or read wrongly. A hopping whose address
+  overflows into the orbital field is refused instead of silently naming a different bond.
+  Direction code 6 resolves to `#!bash yz`, not `#!bash yx`. The custom local potential flag
+  defaults to zero rather than to whatever was in memory. The energy shift is applied in
+  `#!python custom_singleshot_two` and in the Gaussian wave-packet propagator, which had
+  been dropping it.
+
+- `#!bash cmake` now fails at configure time when the toolchain has no OpenMP, and when
+  HDF5 is absent, instead of at link time with an unresolved-symbol error that names
+  neither.
+
 - `#!bash --CustomTwo` reported every two-velocity response at twice the right size, and
   with the wrong sign whenever the two vertices differed. It now agrees with
   `#!bash --CondDC` on the same trace, which is the reader anchored to the quantized

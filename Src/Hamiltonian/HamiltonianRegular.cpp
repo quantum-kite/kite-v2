@@ -73,6 +73,25 @@ void Periodic_Operator<T,D>::Convert_Build (  LatticeStructure <D> & r )
     for(unsigned  i = 0; i < NHoppings(io); i++)
       {
         b3.set_coord(distance(i,io));                              // Get Coordinates in Basis 3,  The last is the Final Orbital.
+
+        // The destination cell is D base-3 digits, so every component must be
+        // -1, 0 or +1. A longer hopping carries into the digit above; when that
+        // is the orbital field the decoded orbital runs past Orb, which is both
+        // a different bond and an out-of-range index. A carry out of a non-final
+        // direction cannot be caught here -- it yields a legitimate address for
+        // a different cell -- so this is only the backstop for files that did
+        // not come from kite.config_system, which refuses such a hopping.
+        if(b3.coord[D] >= static_cast<std::ptrdiff_t>(r.Orb)){
+          std::cout << "Hopping " << i << " from orbital " << io
+                    << " decodes to orbital " << b3.coord[D]
+                    << ", but this lattice has only " << r.Orb << ".\n"
+                       "  Its destination cell reaches beyond the first-neighbour "
+                       "cell, which the file format cannot represent, so the "
+                       "address has overflowed into the orbital field.\n"
+                       "  Aborting: reading on would run past the orbital table.\n";
+          exit(1);
+        }
+
         b3.coord[D] -= io;                                         // Obtain the difference in orbital coordinates
         v.array() -= 1;                                            // Subtract to the first D elements of v to get v(i) in (-1, 0 , 1)
         distance(i,io) = Ld.set_index(b3.coord).index;             // Convert in distances in this lattice
