@@ -170,10 +170,10 @@ untouched. As $W$ grows the plateau narrows rather than losing its value, and by
 
 Two implementation points worth flagging. First, the manual `#!python spectrum_range` must bound the *actual*
 spectrum including the disorder spread — a fixed clean-model range would let eigenvalues spill outside the
-rescaled $[-1,1]$ Chebyshev domain and make $T_m(\hat H)$ diverge exponentially. Second, this is a small
-system, and the stochastic-trace error scales as $1/\sqrt{R\,D}$ (see [Optimization][optimization]), so it
-needs more random vectors than a large one: the example uses 40 samples per curve. The curves are still
-legitimately noisy — do not read physical structure into small wiggles.
+rescaled $[-1,1]$ Chebyshev domain and make $T_m(\hat H)$ diverge exponentially. Second, the
+stochastic-trace error scales as $1/\sqrt{R\,D}$ (see [Optimization][optimization]), so system size and
+sample count trade against each other; the example runs $128\times128$ unit cells with 10 samples per
+curve. The curves are still legitimately noisy — do not read physical structure into small wiggles.
 
 !!! example
 

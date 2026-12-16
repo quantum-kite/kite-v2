@@ -13,11 +13,12 @@
     over |mu| < 3*sqrt(3)*t2 ~ 0.78 t. It stays quantized while disorder is
     well below the gap and is gone by W = 2 t.
 
-    This is a small system (64x64 unit cells, 4 orbitals = 16384 sites) kept
-    laptop-fast. The stochastic trace error scales as 1/sqrt(num_random * D)
-    (see docs/documentation/optimization.md), so a small D needs more random
-    vectors: num_random_=1 is not enough here and leaves the curves visibly
-    noisy. For a large-system quantized Hall plateau see the Haldane example.
+    The stochastic trace error scales as 1/sqrt(num_random * D) (see
+    docs/documentation/optimization.md), so system size and sample count trade
+    against each other. This runs 128x128 unit cells (4 orbitals = 65536 sites)
+    with 10 samples per curve, about 20 s per curve. num_random_=1, which this
+    example used to ship with, is not enough and leaves the curves dominated by
+    sampling noise.
     Do not over-interpret small wiggles in these curves as physical structure.
 
     Units: energy in units of hopping |t| = 1, length in nm.
@@ -33,7 +34,7 @@ from kite import custom
 from kane_mele_spin_hall import kane_mele
 
 
-def main(W, t=1.0, t2=0.15, moments=256, num_random=10, num_disorder=4,
+def main(W, t=1.0, t2=0.15, moments=256, num_random=5, num_disorder=2,
          output_file=None):
     """Prepare the input file for KITEx (spin Hall via custom_two) with
     onsite disorder of uniform width W (in units of t) on all 4
@@ -42,7 +43,7 @@ def main(W, t=1.0, t2=0.15, moments=256, num_random=10, num_disorder=4,
     lattice = kane_mele(t, t2)
 
     nx = ny = 2
-    lx = ly = 64
+    lx = ly = 128
 
     # spectrum_range must bound the ACTUAL spectrum, clean bandwidth plus
     # disorder spread, or the Chebyshev recursion diverges and the run still
@@ -139,13 +140,13 @@ def plot(files, out_png):
 
 
 if __name__ == "__main__":
-    # 40 samples per curve. The clean run splits them differently because with
-    # no disorder there is nothing to average between realizations.
+    # 10 samples per curve. The clean run takes them all as random vectors,
+    # because with no disorder there is nothing to average between realizations.
     for W in (0.0, 0.5, 1.0, 2.0):
         if W == 0.0:
-            main(W, num_random=40, num_disorder=1)
+            main(W, num_random=10, num_disorder=1)
         else:
-            main(W, num_random=10, num_disorder=4)
+            main(W, num_random=5, num_disorder=2)
 
     # Then run ../build/KITEx on each file, and:
     #   plot([("W = 0 (clean)", "kane_mele_spin_hall_disorder_W0-output.h5"),

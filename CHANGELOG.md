@@ -8,6 +8,14 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- The Kane-Mele disorder example ran one random vector, so its curves showed sampling
+  noise rather than disorder. It now runs a larger lattice with ten samples per curve,
+  in about 80 seconds, and carries the plotting code that produces the figure on its
+  documentation page.
+
+- Example figures follow the style of the published ones again: no grid, plain titles,
+  a full box. Two of them no longer burn a paragraph of explanation into the image.
+
 - KITEx now stops when the rescaled spectrum is not contained in $[-1, 1]$. Chebyshev
   polynomials are bounded by 1 there, so a recursion whose norm grows instead says the
   `#!python spectrum_range` does not cover the model as configured. The run used to finish,
