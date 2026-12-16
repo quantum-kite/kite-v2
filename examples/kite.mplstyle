@@ -9,11 +9,15 @@
 # Colors referenced in these rcParams are pulled from the site's own theme:
 #   docs/assets/stylesheets/extra.css, [data-md-color-scheme="kite"]:
 #     body text color: #404040
+#
+# Spines, ticks, grid and title weight follow the published figures in
+# docs/assets/images/ (haldane/, phosphorene/, optical_conductivity/): a full
+# box with inward ticks, no grid, and a plain title.
 
 font.family: sans-serif
 font.size: 12
 axes.titlesize: 13
-axes.titleweight: bold
+axes.titleweight: normal
 axes.labelsize: 13
 axes.linewidth: 1.1
 axes.edgecolor: 404040
@@ -21,14 +25,16 @@ axes.labelcolor: 404040
 text.color: 404040
 xtick.color: 404040
 ytick.color: 404040
-xtick.direction: out
-ytick.direction: out
-axes.grid: True
+xtick.direction: in
+ytick.direction: in
+xtick.top: True
+ytick.right: True
+axes.grid: False
 grid.color: cccccc
 grid.linewidth: 0.6
 grid.alpha: 0.5
-axes.spines.top: False
-axes.spines.right: False
+axes.spines.top: True
+axes.spines.right: True
 axes.axisbelow: True
 legend.frameon: False
 legend.fontsize: 11

@@ -77,15 +77,7 @@ def plot_dos_comparison(out_path="plots/afm_zigzag_dos_preview.png"):
     ax_clean.set_ylabel(r"$\mathrm{Tr}\!\left[P_\sigma\,\delta(E-H)\right]$ (states / $t$)")
     ax_clean.legend(loc="upper left", handlelength=1.6, fontsize=10)
 
-    fig.suptitle("Spin-resolved total DOS: global cancellation vs. vacancy-broken symmetry",
-                 fontsize=13.5, fontweight="bold", y=1.02)
-    fig.text(0.5, 0.925,
-              r"Clean ribbon: spin-up $\equiv$ spin-down globally as a model symmetry (agreement "
-              "in the plotted stochastic estimate is within statistical error, not bit-for-bit; "
-              "edge polarization is purely local — see the real-space figure). Vacancies (A "
-              "sublattice only) break that exact cancellation for real.",
-              ha="center", fontsize=9.5, color="0.35")
-    fig.tight_layout(rect=[0, 0, 1, 0.88])
+    fig.tight_layout()
     plt.savefig(out_path, dpi=300)
     plt.savefig(out_path.replace("_preview.png", ".pdf"))
     plt.close(fig)

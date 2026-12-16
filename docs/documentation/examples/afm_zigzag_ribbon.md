@@ -99,7 +99,9 @@ pattern:
     <figcaption>The spin-weighted spectral density $\rho_{S_z}(R,E{=}0.05t)$ (circles: sublattice
     A; squares: sublattice B) at every site, clean (left) vs. 5% vacancy concentration (right).
     Signed, symmetric-log color scale shared across both panels — not an equilibrium spin density,
-    which would need occupation weighting and integration over energy.</figcaption>
+    which would need occupation weighting and integration over energy. $\Delta = 0.3\,t$, three
+    periods shown along $x$; the vacancy panel is a single disorder realization, so its crosses
+    move from run to run.</figcaption>
 </figure>
 
 The default `energy=0.05`, `sigma=0.1` probes broadened in-gap spectral weight, below the edge-band
