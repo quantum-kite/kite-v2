@@ -45,16 +45,12 @@ template std::complex<long double> integrate<long double>(Eigen::Matrix<long dou
 template <typename T>
 T fermi_function(T energy, T mu, T beta){
 	const T x = beta*(energy - mu);
-	// beta is 1/kT, so a requested temperature of zero makes it infinite. Away
-	// from mu that is already the right answer -- exp gives 0 or infinity and f
-	// is 1 or 0 -- but at energy == mu exactly the product is infinity*0, which
-	// is NaN and poisons the whole integral rather than one point of it. The
-	// T -> 0 limit of the occupation there is 1/2.
-	//
-	// This is the only input for which the result differs: every x that is a
-	// number takes the same expression it always did, so a run that produced
-	// numbers before produces the same bytes now.
-	if(std::isnan(x))
+	// At T = 0 beta is infinite, and at energy == mu exactly the product is
+	// infinity*0 = NaN, which poisons the whole integral rather than one point
+	// of it. The T -> 0 occupation there is 1/2. The energy == mu test keeps a
+	// NaN that came from the input file visible instead of turning it into a
+	// plausible 0.5 (NaN compares equal to nothing, so such a case falls through).
+	if(std::isnan(x) && energy == mu)
 		return T(0.5);
 	return 1.0/(1.0 + exp(x));
 }
@@ -308,16 +304,12 @@ template long double delta(int, long double);
 
 
 std::string fermi_resolution_line(double temperature, double dE){
-	// The Fermi factor is analytic with poles a distance pi*kT off the real
-	// axis, so integrating it on a uniform grid converges geometrically in
-	// kT/dE. Measured on the shipped CondDC grid against a reference integral:
-	// the relative error is 2.4e-7 at a ratio of 1, 1.8e-5 at 0.5, 1.6e-4 at
-	// 0.25 and 1.3e-3 at zero temperature, where the integrand has a genuine
-	// step and Simpson loses its order entirely and decays only as 1/N.
-	//
-	// So below about half a step the number the user asked for is not the one
-	// the grid can represent. That is reported here, not corrected: the fix is
-	// theirs to choose (more points, or a temperature they meant).
+	// Where the 0.5 threshold comes from. Measured on the shipped CondDC grid
+	// against a reference integral, the relative error is 2.4e-7 at a ratio of
+	// 1, 1.8e-5 at 0.5, 1.6e-4 at 0.25, and 1.3e-3 at zero temperature, where
+	// the integrand has a genuine step. Below about half a step the temperature
+	// the user asked for is not the one the grid represents -- reported, not
+	// corrected, since the fix (more points, or another temperature) is theirs.
 	std::ostringstream out;
 	if(dE <= 0.0)
 		return "";

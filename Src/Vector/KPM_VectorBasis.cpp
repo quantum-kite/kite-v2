@@ -7,6 +7,7 @@
 
 #include "Coordinates.hpp"
 #include "LatticeStructure.hpp"
+#include <cstdlib>
 #include "Generic.hpp"
 #include "Global.hpp"
 #include "ComplexTraits.hpp"
@@ -114,30 +115,38 @@ void KPM_VectorBasis<T,D>::cheb_iteration(unsigned n)
       this->template Multiply<1>();
     }
 
-  // Containment certificate. Chebyshev polynomials are bounded by 1
-  // on [-1, 1], so for a rescaled spectrum that really is contained,
-  // ||phi_n|| <= ||phi_0|| for every n. If the spectrum escapes the interval
-  // the recursion grows exponentially instead, and KITEx currently finishes,
-  // exits 0 and writes moments of 1e85 against a physical bound of 1.
+  // Divergence guard. Chebyshev polynomials are bounded by 1 on [-1, 1], so a
+  // contained spectrum keeps ||phi_n|| <= ||phi_0||. When the spectrum escapes
+  // the interval the recursion grows exponentially and KITEx used to finish,
+  // exit 0 and write moments of 1e85 against a physical bound of 1.
+  //
+  // That bound is on the GLOBAL norm. This vector holds one subdomain plus its
+  // ghosts, and amplitude flows legitimately between subdomains -- a wave packet
+  // entering a domain that started near zero can raise its norm by orders of
+  // magnitude with nothing wrong. So the threshold is set where only true
+  // divergence reaches it, not at the contraction bound itself.
   //
   // The norm is taken on the ACTIVE ring-buffer column: summing the whole
-  // buffer measures how full it is, not the norm. Threshold 1.01 -- an
-  // adequate range sits at exactly 1.000, so there is no false positive --
-  // and stride 16, which costs under 2%: the growth is exponential in n, so
-  // nothing is lost by not checking every step.
+  // buffer measures how full it is, not the norm. Stride 16 costs under 2%,
+  // and the growth is exponential in n, so nothing is lost by the gaps.
   if(n % 16 == 0){
     const double norm = v.col(index).norm();
     if(n == 0)
       norm_phi0 = norm;
-    else if(norm_phi0 > 0.0 && norm > 1.01*norm_phi0){
-      std::cout << "The rescaled spectrum is not contained in [-1, 1]: the "
-                   "Chebyshev recursion grew to " << norm/norm_phi0
-                << " times its initial norm by moment " << n << ".\n"
-                   "  spectrum_range does not cover the spectrum of the model "
-                   "as configured, disorder included.\n"
-                   "  Widen it and run again. Aborting rather than writing "
-                   "numbers that are already meaningless.\n";
-      exit(1);
+    else if(norm_phi0 > 0.0 && norm > 1.0e6*norm_phi0){
+#pragma omp critical
+      {
+        std::cerr << "The rescaled spectrum is not contained in [-1, 1]: the "
+                     "Chebyshev recursion grew to " << norm/norm_phi0
+                  << " times its initial norm by moment " << n << ".\n"
+                     "  spectrum_range does not cover the spectrum of the model "
+                     "as configured, disorder included.\n"
+                     "  Widen it and run again. Aborting rather than writing "
+                     "numbers that are already meaningless.\n" << std::flush;
+      }
+      // _Exit, not exit: other threads are still inside HDF5 and Eigen, and
+      // running static destructors under them turns this into a crash or a hang.
+      std::_Exit(1);
     }
   }
 }

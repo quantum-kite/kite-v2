@@ -88,7 +88,7 @@ def edelstein(file_path, mu_values, k_BT=0.01, scat_phys=0.04,
 
     Verified: for p=2 (spin Hall), this reduces to exactly (not just
     proportionally) the already-validated kane_mele_spin_hall_process.py
-    plateau sigma_xy~-2.02. For p=1 (this vertex), it fixes two independent,
+    plateau sigma_xy~+1. For p=1 (this vertex), it fixes two independent,
     previously-broken structural checks: chi_yx(mu) becomes odd in mu with a
     genuine zero at mu=0 for pure Rashba (lambda_I=0), and drops to
     near-zero inside the lattice's true bulk gap (lambda_I!=0) instead of

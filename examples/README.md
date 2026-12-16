@@ -81,8 +81,8 @@ These are pure-KITE scripts (using `kite.lattice.Lattice`, `python/kite/lattice.
 
 | Script | What it demonstrates |
 | --- | --- |
-| `kane_mele_spin_hall.py` | The Kane-Mele model's quantized spin Hall conductivity, computed via `custom.Vertex` + `calculation.custom_two` (spin current vertex `A = (1/2){v_x, s_z}`, `s_z` built from `add_orbital_index`/`add_orbital_coupling`). Shows a genuinely flat plateau at σ ≈ −2.02 across the bulk gap. Post-process with `kane_mele_spin_hall_process.py`. See the [in-depth write-up][custom-vertex-example]. |
-| `kane_mele_spin_hall_disorder.py` | Extension of `kane_mele_spin_hall.py`: sweeps onsite Anderson disorder strength and shows the spin Hall plateau eroding once disorder approaches/exceeds the bulk gap scale. See the [in-depth write-up][custom-vertex-example]. |
+| `kane_mele_spin_hall.py` | The Kane-Mele model's quantized spin Hall conductivity, computed via `custom.Vertex` + `calculation.custom_two` (spin current vertex `A = (1/2){v_x, s_z}`, `s_z` built from `add_orbital_index`/`add_orbital_coupling`). Shows a genuinely flat plateau at σ ≈ +1 across the bulk gap. Post-process with `kane_mele_spin_hall_process.py`. See the [in-depth write-up][custom-vertex-example]. |
+| `kane_mele_spin_hall_disorder.py` | Extension of `kane_mele_spin_hall.py`: sweeps onsite Anderson disorder strength and shows the spin Hall plateau narrowing as disorder grows, and gone by W = 2 t. See the [in-depth write-up][custom-vertex-example]. |
 | `rashba_edelstein_graphene.py` | The Rashba-Edelstein effect on the same spin-doubled honeycomb lattice, computed via `custom.Vertex` + `calculation.custom_two` with a **bare spin-density** vertex `A = s_x` (no velocity symmetrization) and `B = v_y`. Turning on Rashba SOC (inversion-breaking) gives a clear plateau; a Kane-Mele-only control (inversion-symmetric) stays near zero. Post-process with `rashba_edelstein_graphene_process.py`. See the [in-depth write-up][rashba-edelstein-example]. |
 
 **Custom one-operator (Vertex) spectral functions**

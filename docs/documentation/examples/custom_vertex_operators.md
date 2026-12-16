@@ -149,23 +149,28 @@ plateau; this is a genuine convention, not a physical ambiguity.
 ### The disorder-washout extension
 
 `#!python examples/kane_mele_spin_hall_disorder.py` adds on-site (Anderson) disorder of uniform width $W$ on
-all four sublattices and sweeps $W$. Physically, the $\mathbb Z_2$ invariant — and hence the quantized plateau
-— is protected as long as (i) the bulk mobility gap survives and (ii) time-reversal symmetry is preserved on
-average. On-site potential disorder respects TRS, so for weak disorder the plateau is essentially
-untouched. As $W$ grows the plateau narrows rather than losing its value, and by $W = 2\,t$ it is gone.
+all four sublattices and sweeps $W$. The model has no Rashba or spin-flip term, so $s_z$ is conserved and each
+spin block is separately a Chern insulator with $C = \pm 1$: the plateau value is a spin Chern number. On-site
+potential disorder preserves both time-reversal symmetry and $s_z$, so weak disorder leaves the value alone and
+only erodes the gap. In these runs the plateau narrows while keeping its quantized value, and by $W = 2\,t$ it is
+gone. A term that breaks $s_z$ conservation while preserving time-reversal symmetry — Rashba, for instance —
+leaves the $\mathbb Z_2$ phase intact but unpins the quantized value.
+
+$\sigma^{s_z}_{xy}$ is plotted with $\hbar = 1$ and $s_z = \sigma_z/2$, so the plateau value *is* the spin Chern
+number; an absolute spin-current unit requires restoring $\hbar$.
 
 <figure>
     <img src="../../../assets/images/custom_vertex_operators/kane_mele_spin_hall.png" style="width: 34em;" />
-    <figcaption>Spin Hall plateau eroding with increasing on-site disorder strength W.</figcaption>
+    <figcaption>Spin Hall plateau narrowing with increasing on-site disorder strength W.</figcaption>
 </figure>
 
 **Verified trend:**
 
-| $W/t$ | plateau | behavior |
+| $W/t$ | plateau ($\pm 0.01$, run to run) | behavior |
 |---|---|---|
 | $0$ | $+1.00$ | flat, widest |
 | $0.5$ | $+1.00$ | still flat, slightly narrower |
-| $1.0$ | $+0.99$ | quantized value holds, plateau clearly narrower |
+| $1.0$ | $+0.99$ | quantized value holds; flat region about a third as wide as the clean one |
 | $2.0$ | $+0.18$ | washed out |
 
 Two implementation points worth flagging. First, the manual `#!python spectrum_range` must bound the *actual*

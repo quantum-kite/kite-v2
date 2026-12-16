@@ -6,6 +6,7 @@
 /***********************************************************/
 
 
+#include <cstdlib>
 #include "Generic.hpp"
 #include "Global.hpp"
 #include "ComplexTraits.hpp"
@@ -74,22 +75,29 @@ void Periodic_Operator<T,D>::Convert_Build (  LatticeStructure <D> & r )
       {
         b3.set_coord(distance(i,io));                              // Get Coordinates in Basis 3,  The last is the Final Orbital.
 
-        // The destination cell is D base-3 digits, so every component must be
-        // -1, 0 or +1. A longer hopping carries into the digit above; when that
-        // is the orbital field the decoded orbital runs past Orb, which is both
-        // a different bond and an out-of-range index. A carry out of a non-final
-        // direction cannot be caught here -- it yields a legitimate address for
-        // a different cell -- so this is only the backstop for files that did
-        // not come from kite.config_system, which refuses such a hopping.
-        if(b3.coord[D] >= static_cast<std::ptrdiff_t>(r.Orb)){
-          std::cout << "Hopping " << i << " from orbital " << io
+        // The decoded address must be D base-3 digits plus an orbital in
+        // range. A hand-authored file can hold any int: too large a hopping
+        // carries into the digit above, and a negative one makes the digits
+        // themselves negative, since set_coord divides with truncation. Either
+        // way the address designates nothing, and using it reads past the
+        // orbital table or offsets a raw pointer out of the lattice -- a
+        // negative value here segfaults KITEx. kite.config_system refuses such
+        // a hopping; this is the backstop for files that did not come from it.
+        bool address_in_range = b3.coord[D] >= 0
+                             && b3.coord[D] < static_cast<std::ptrdiff_t>(r.Orb);
+        for(unsigned dir = 0; dir < D; dir++)
+          address_in_range &= b3.coord[dir] >= 0 && b3.coord[dir] <= 2;
+
+        if(!address_in_range){
+          std::cerr << "Hopping " << i << " from orbital " << io
                     << " decodes to orbital " << b3.coord[D]
                     << ", but this lattice has only " << r.Orb << ".\n"
-                       "  Its destination cell reaches beyond the first-neighbour "
-                       "cell, which the file format cannot represent, so the "
-                       "address has overflowed into the orbital field.\n"
-                       "  Aborting: reading on would run past the orbital table.\n";
-          exit(1);
+                       "  Its destination cell (address " << distance(i,io)
+                    << ") is not a first-neighbour cell, so the address has run "
+                       "outside what the file format can represent.\n"
+                       "  Aborting: using it would read outside the lattice.\n"
+                    << std::flush;
+          std::_Exit(1);
         }
 
         b3.coord[D] -= io;                                         // Obtain the difference in orbital coordinates

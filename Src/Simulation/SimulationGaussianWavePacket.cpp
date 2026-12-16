@@ -165,17 +165,13 @@ void Simulation<T,D>::Gaussian_Wave_Packet(){
     m(n) = value_type((n == 0 ? 1 : 2 )*besselj[n]) * T(pow(-II,n));
 
   // exp(-iHt) = exp(-i*shift*t) * exp(-i*Htilde*ttilde): the Bessel series above
-  // is the second factor, and this is the first. timestep is in rescaled units,
-  // so the physical step is timestep/energy_scale. Same construction as
-  // SimulationLocalizedWavePacket.cpp:464, which starts from physical time and
-  // so converts twice where this converts once.
+  // is the second factor, this is the first. timestep is in rescaled units, so
+  // the physical step is timestep/energy_scale.
   //
-  // The shift is a global phase, so it cancels in everything this driver reports
-  // today -- every one of those is a bilinear in the same state at the same time.
-  // Do NOT read that as "optional": it is the whole difference between
-  // propagating H and propagating Htilde. A cross-time correlator, an overlap
-  // with a fixed reference state, or a Fourier transform in t would all see it,
-  // and so does the bare amplitude in Id.
+  // The shift is a global phase, so it cancels in every quantity this driver
+  // reports today -- all of them bilinears in the same state at the same time --
+  // but it is the difference between propagating H and propagating Htilde, and
+  // any cross-time quantity would see it.
   if(NumMoments > 0){
     const double theta = energy_shift * (double(timestep) / energy_scale);
     m *= CT.assign_value(std::cos(theta), -std::sin(theta));

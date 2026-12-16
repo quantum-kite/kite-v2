@@ -31,10 +31,9 @@ Hamiltonian<T, D>::Hamiltonian(
   hr(name, r),
   cross_mozaic(r.NStr),
   hV(name, rr, rnd),
-  // Read from /Hamiltonian/CustomLocalPotential below, inside a try whose catch
-  // is empty: a file written before that dataset existed leaves this holding
-  // whatever was on the stack, and a non-zero value adds the custom potential
-  // to every Anderson on-site entry. Default to "no custom potential".
+  // Read below inside a try with an empty catch, so a file written before that
+  // dataset existed would otherwise leave this holding whatever was on the
+  // stack -- and a non-zero value adds the custom potential to every site.
   check_local_potential(0)
 {
 #pragma omp critical

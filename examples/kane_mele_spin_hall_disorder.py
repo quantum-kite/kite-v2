@@ -10,15 +10,17 @@
     strength W added on all 4 sublattices and swept.
 
     The clean bulk gap is E_g = 6*sqrt(3)*t2 ~ 1.56 t, so the plateau runs
-    over |mu| < 3*sqrt(3)*t2 ~ 0.78 t. It stays quantized while disorder is
-    well below the gap and is gone by W = 2 t.
+    over |mu| < 3*sqrt(3)*t2 ~ 0.78 t. There is no Rashba or spin-flip term,
+    so s_z is conserved and each spin block is a Chern insulator with C = +-1:
+    the plateau value is a spin Chern number, and onsite potential disorder
+    preserves both time-reversal symmetry and s_z. It survives W = 1 t and is
+    gone by W = 2 t.
 
     The stochastic trace error scales as 1/sqrt(num_random * D) (see
     docs/documentation/optimization.md), so system size and sample count trade
     against each other. This runs 128x128 unit cells (4 orbitals = 65536 sites)
-    with 10 samples per curve, about 20 s per curve. num_random_=1, which this
-    example used to ship with, is not enough and leaves the curves dominated by
-    sampling noise.
+    with 10 samples per curve, about 20 s per curve. A single random vector
+    leaves the curves dominated by sampling noise.
     Do not over-interpret small wiggles in these curves as physical structure.
 
     Units: energy in units of hopping |t| = 1, length in nm.
@@ -50,7 +52,7 @@ def main(W, t=1.0, t2=0.15, moments=256, num_random=5, num_disorder=2,
     # exits 0. Uniform(0, W) draws onsite energies on [-sqrt(3)W, +sqrt(3)W],
     # so the worst case is 3.0 + sqrt(3)*W, taken with a 20% margin. W = 0
     # reduces to [-4, 4], matching examples/kane_mele_spin_hall.py.
-    clean_bandwidth = 3.0
+    clean_bandwidth = 3.0  # clean max|E| for this t2; recheck if t2 changes
     half_range = max(4.0, np.ceil(1.2 * (clean_bandwidth + np.sqrt(3) * W) * 2) / 2)
 
     configuration = kite.Configuration(
@@ -113,15 +115,11 @@ def main(W, t=1.0, t2=0.15, moments=256, num_random=5, num_disorder=2,
 def plot(files, out_png):
     """Plot sigma^{s_z}_xy(mu) for the sweep. `files` is [(label, h5), ...]."""
     import matplotlib.pyplot as plt
+    import kite_style
     from kane_mele_spin_hall_process import spin_hall
 
-    plt.rcParams.update({
-        'font.family': 'sans-serif', 'font.size': 11, 'axes.grid': False,
-        'axes.labelsize': 12, 'axes.spines.top': True, 'axes.spines.right': True,
-        'xtick.direction': 'in', 'ytick.direction': 'in',
-        'xtick.top': True, 'ytick.right': True,
-        'legend.frameon': False, 'legend.fontsize': 10, 'lines.linewidth': 1.6,
-    })
+    kite_style.apply()
+    # Clean run dashed and grey: it is the reference the disordered runs move away from.
     styles = [('0.45', '--'), ('#825f87', '-'), ('#7bb274', '-'), ('#3778bf', '-')]
 
     mus = np.linspace(-2.0, 2.0, 401)
@@ -153,4 +151,4 @@ if __name__ == "__main__":
     #         ("W = 0.5 t",     "kane_mele_spin_hall_disorder_W0.5-output.h5"),
     #         ("W = 1 t",       "kane_mele_spin_hall_disorder_W1-output.h5"),
     #         ("W = 2 t",       "kane_mele_spin_hall_disorder_W2-output.h5")],
-    #        "kane_mele_spin_hall.png")
+    #        "plots/kane_mele_disorder_washout_preview.png")

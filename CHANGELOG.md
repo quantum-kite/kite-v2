@@ -16,10 +16,23 @@ All notable changes to KITE are recorded here. The format follows
 - Example figures follow the style of the published ones again: no grid, plain titles,
   a full box. Two of them no longer burn a paragraph of explanation into the image.
 
-- KITEx now stops when the rescaled spectrum is not contained in $[-1, 1]$. Chebyshev
-  polynomials are bounded by 1 there, so a recursion whose norm grows instead says the
-  `#!python spectrum_range` does not cover the model as configured. The run used to finish,
-  exit 0 and write moments of order 1e85 against a physical bound of 1.
+- KITEx now stops when the Chebyshev recursion diverges, which means the rescaled
+  spectrum is not contained in $[-1, 1]$ and `#!python spectrum_range` does not cover the
+  model as configured. The run used to finish, exit 0 and write moments of order 1e85
+  against a physical bound of 1.
+
+- A hopping address that decodes outside the lattice is refused with a diagnostic. A
+  destination cell written as a negative number used to pass the check and crash KITEx
+  with a segmentation fault while reading past the orbital table.
+
+- Several physics statements on the antiferromagnetic zigzag ribbon page, and the
+  quantization argument on the custom-vertex page: the Kane-Mele spin Hall plateau is
+  pinned by $s_z$ conservation, which makes each spin block a Chern insulator, not by
+  time-reversal symmetry alone. A Rashba term leaves the phase intact and unpins the value.
+
+- `#!bash --CondDC` and the other readers no longer turn a NaN that came from the input
+  file into a plausible occupation of one half; only the genuine zero-temperature case at
+  the Fermi energy is substituted.
 
 - Four more models that KITEx cannot represent, or read wrongly. A hopping whose address
   overflows into the orbital field is refused instead of silently naming a different bond.
@@ -40,8 +53,8 @@ All notable changes to KITE are recorded here. The format follows
   the moment matrix was more than half imaginary — a stochastic quantity — which returned
   one sign for a longitudinal pair and the other for a Hall pair. A quantized Kane-Mele
   plateau now reads +1, and the output file says so in its header, which it previously had
-  not written at all. `#!bash examples/kane_mele_spin_hall_process.py` and
-  `#!bash examples/rashba_edelstein_graphene_process.py` carried the matching pair of
+  not written at all. `#!python examples/kane_mele_spin_hall_process.py` and
+  `#!python examples/rashba_edelstein_graphene_process.py` carried the matching pair of
   errors and were corrected with it.
 
 - Six KITE-tools readers used a parameter other than the one asked for.
