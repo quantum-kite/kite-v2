@@ -307,7 +307,7 @@ def plot_spin_texture(file_path, lx=32, ly=32, half_window=4, n_sigma=3.0,
     cbar_c.set_label(r"$|S_\perp| = \sqrt{S_x^2+S_y^2}$ ($\hbar$, log scale)")
 
     fig.suptitle("Real-space spin texture around a vacancy: Rashba + Zeeman honeycomb",
-                 fontsize=14, fontweight="bold", y=0.99)
+                 fontsize=14, y=0.99)
     fig.text(0.5, 0.905,
               "A (circles) and B (squares) sublattices resolved separately at true "
               "atomic positions — discrete markers, no interpolation",

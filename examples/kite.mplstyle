@@ -18,6 +18,7 @@ font.family: sans-serif
 font.size: 12
 axes.titlesize: 13
 axes.titleweight: normal
+figure.titleweight: normal   # suptitle follows the same rule
 axes.labelsize: 13
 axes.linewidth: 1.1
 axes.edgecolor: 404040

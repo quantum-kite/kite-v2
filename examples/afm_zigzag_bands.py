@@ -196,7 +196,7 @@ def main(ly=24, delta=DELTA, n_kx=400,
     ax_ribbon.grid(False)
 
     fig.suptitle("Staggered (Néel) mass on graphene: bulk gap vs. bearded/Klein edge bands",
-                 fontsize=13, fontweight="bold", y=1.01)
+                 fontsize=13, y=1.01)
     fig.tight_layout()
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     plt.savefig(out_path, dpi=300)
