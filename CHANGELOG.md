@@ -303,6 +303,19 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Documentation
 
+- The installation page is organised by route. Each package manager is now a section a
+  reader can follow end to end without assembling steps from three places, and the MacPorts
+  recipe is the one that was tested on a machine from a clean start.
+
+- `#!python custom_one_local()` states that its vertex must be diagonal in the orbital
+  basis, which is the real restriction — the page used to say Hermitian, which is weaker and
+  let a vertex through that the reader produces wrong numbers with. Every column of
+  `#!bash custom_one_local.dat` is named, and the `#!bash custom_one` entry no longer
+  announces a quantity it does not output.
+
+- The antiferromagnetic ribbon example page is the length of what the reader actually runs.
+  The prose that had been duplicating the script's own narration is gone.
+
 - The `#!python special` argument of `#!python conductivity_optical_nonlinear()` is no
   longer shown to the reader. It selects a materials-specific path that computes two of the
   four Chebyshev objects instead of all four — a simplification for one class of model, not
