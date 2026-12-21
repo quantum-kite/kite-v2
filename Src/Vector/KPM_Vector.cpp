@@ -20,7 +20,7 @@ class Simulation;
 #include "Simulation.hpp"
 
 template <typename T, unsigned D>
-KPM_Vector<T,D>::KPM_Vector(int mem, Simulation<T,D> & sim) : KPM_VectorBasis<T,D>(mem, sim), std(x.basis[1]), r(sim.r),h(sim.h),x(sim.r.Ld)  {
+KPM_Vector<T,D>::KPM_Vector(int mem, Simulation<T,D> & sim) : KPM_VectorBasis<T,D>(mem, sim), r(sim.r),h(sim.h),x(sim.r.Ld), std(x.basis[1])  {
 }
 
 template <typename T, unsigned D>

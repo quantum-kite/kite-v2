@@ -312,6 +312,7 @@ void customtwo<U, DIM>::save_to_file(Eigen::Matrix<std::complex<U>, -1, 1> respo
   else
     myfile << "# Units: scaled by EnergyScale^(NumVelocities-2) for the velocity count.\n"
               "# The absolute normalisation is not calibrated for this vertex count.\n";
+  myfile << "# col 1: Fermi energy (eV)   col 2: response (real)   col 3: response (imaginary)\n";
   for(int i = 0; i < NFermiEnergies; i++){
     U energy = fermiEnergies(i)*systemInfo->energy_scale + systemInfo->energy_shift;
     myfile << energy << " " << response(i).real() << " " << response(i).imag() << "\n";

@@ -190,6 +190,18 @@ void customone<U, DIM>::calculate(){
 
     std::ofstream myfile;
     myfile.open(filename);
+    myfile << "# Operator-weighted spectral density from calculation.custom_one(),\n"
+              "#   f_A(E) = (1/N) Tr[A delta(E-H)], with the Jackson kernel.\n"
+              "# Units: [A] per eV per orbital. This is a spectral density, not a\n"
+              "# response function.\n";
+    // custom_two applies pow(scale, NumVelocities-2); this file applies none, so
+    // a velocity-carrying vertex is left in rescaled units. Say so: the user
+    // cannot find it anywhere else.
+    if(NumVelocities > 0)
+        myfile << "# Multiply by EnergyScale^" << NumVelocities
+               << " for the physical velocity operator: each raw v is a\n"
+                  "# commutator with the RESCALED Hamiltonian.\n";
+    myfile << "# col 1: E (eV)   col 2: f_A(E)\n";
     for(int i=0; i < NEnergies; i++){
         myfile << energies(i)*scale + shift << " " << GammaE.real()(i) << "\n";
     }

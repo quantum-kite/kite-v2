@@ -20,11 +20,16 @@ private:
   T                         *phi0;
   T                        *phiM1;
   T                        *phiM2;
-  const std::size_t           std;
 public:
   LatticeStructure<D>         & r;
   Hamiltonian<T,D>            & h;
   Coordinates<std::size_t,D+1>  x;
+private:
+  // Declared after x, not before it: members initialise in declaration order,
+  // so std(x.basis[1]) reads x. With std first, that read happened before x
+  // was constructed. KPM_Vector2D.hpp already orders these two this way.
+  const std::size_t           std;
+public:
 
   typedef typename extract_value_type<T>::value_type value_type;
   T  *Fact_Bnd[D][3]; // Factor to Multiply hoppings (TwsBoundaries)

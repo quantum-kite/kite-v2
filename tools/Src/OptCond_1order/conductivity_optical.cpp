@@ -496,9 +496,9 @@ void conductivity_optical<U, DIM>::calculateBlocks(){
   
 #pragma omp barrier
 }
-  delete gammas_E;
-  delete matrices;
-  delete gammas_EN;
+  delete[] gammas_E;
+  delete[] matrices;
+  delete[] gammas_EN;
 
 
 
@@ -549,8 +549,8 @@ void conductivity_optical<U, DIM>::calculateBlocks(){
     delete Lambda_E[j];
   }
 
-  delete deltas;
-  delete Lambda_E;
+  delete[] deltas;
+  delete[] Lambda_E;
 
   std::complex<U>* partial_temp3;
   partial_temp3 = new std::complex<U>[Nmax];
@@ -558,7 +558,7 @@ void conductivity_optical<U, DIM>::calculateBlocks(){
   for(unsigned j = 1; j < Nmax; j++){
     partial_temp3[j] = temp3[j] + partial_temp3[j-1];
   }
-  delete temp3;
+  delete[] temp3;
 
 
 
@@ -570,7 +570,7 @@ void conductivity_optical<U, DIM>::calculateBlocks(){
   }
   total_cond = *partial_cond[Nmax*Mmax - 1];
   
-  delete partial_temp3;
+  delete[] partial_temp3;
 
   std::ofstream myfile;
   std::complex<U> cn;
@@ -593,8 +593,8 @@ void conductivity_optical<U, DIM>::calculateBlocks(){
     delete cond[j];  
     delete partial_cond[j];
   }
-  delete cond;
-  delete partial_cond;
+  delete[] cond;
+  delete[] partial_cond;
 
 
 }
