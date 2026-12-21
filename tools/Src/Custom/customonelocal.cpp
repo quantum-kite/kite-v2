@@ -65,7 +65,7 @@ bool customonelocal<T, DIM>::is_required(){
     std::string dirName = "/Calculation/CustomOneLocal/";
     bool result = false;
     try{
-        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());
+        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -148,7 +148,7 @@ bool customonelocal<T, DIM>::fetch_parameters(){
     dataset->close();   delete dataset;
     NumPositions = dim[0];
 
-    get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str());
+    get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
     NumMoments = MaxMoments;
 
     Orbitals  = Eigen::Matrix<unsigned long, -1, -1>::Zero(NumPositions, 1);

@@ -64,7 +64,7 @@ bool customone<T, DIM>::is_required(){
     std::string dirName = "/Calculation/CustomOne/";
     bool result = false;
     try{
-        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());
+        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -141,10 +141,10 @@ bool customone<T, DIM>::fetch_parameters(){
 
     std::string dirName = "/Calculation/CustomOne/";
 
-    get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str());
+    get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
     NumMoments = MaxMoments;
 
-    get_hdf5(&NumVelocities, &file, (char*)(dirName+"NumVelocities").c_str());
+    get_hdf5(&NumVelocities, &file, (char*)(dirName+"NumVelocities").c_str(), 1);
 
     // Gamma is always complex128 (custom_one requires is_complex=True) -- unlike
     // dos<T,DIM>'s MU, which can be real or complex depending on the Hamiltonian.

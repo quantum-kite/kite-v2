@@ -85,7 +85,7 @@ bool conductivity_dc<T, DIM>::is_required(){
     // Check if this dataset exists
     bool result = false;
     try{
-        get_hdf5(&direction, &file, dirName);
+        get_hdf5(&direction, &file, dirName, 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -169,20 +169,20 @@ bool conductivity_dc<T, DIM>::fetch_parameters(){
 	file = H5::H5File(systemInfo.filename.c_str(), H5F_ACC_RDONLY);
 
   // Fetch the direction of the conductivity and convert it to a string
-  get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str());
+  get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str(), 1);
   std::string dirString = num2str2(direction);
 
   // Fetch the number of Chebyshev Moments
-	get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str());	
+	get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);	
 
   // Fetch the temperature from the .h5 file
   // The temperature (kb*T) is in energy units. It is already reduced by SCALE from within the python script
-	get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str());	
+	get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str(), 1);	
   beta = 1.0/temperature;
   default_temp = false;
 
   // Fetch the number of Fermi energies from the .h5 file
-	get_hdf5(&NFermiEnergies, &file, (char*)(dirName+"NumPoints").c_str());	
+	get_hdf5(&NFermiEnergies, &file, (char*)(dirName+"NumPoints").c_str(), 1);	
   default_NFermi = false;
 
   NumMoments = MaxMoments;

@@ -28,7 +28,7 @@ void Simulation<T, D>::calc_custom_one_local()
     Global.calculate_custom_one = false;
     try {
       int dummy_variable;
-      get_hdf5<int>(&dummy_variable, file, tmp);
+      get_hdf5<int>(&dummy_variable, file, tmp, 1);
       Global.calculate_custom_one = true;
     } catch (H5::Exception &e) {
       debug_message(
@@ -65,9 +65,9 @@ void Simulation<T, D>::calc_custom_one_local()
         "Local.\n"
       );
       tmp = base_grp + "NumDisorder";
-      get_hdf5<int>(&number_samples, file, tmp);
+      get_hdf5<int>(&number_samples, file, tmp, 1);
       tmp = base_grp + "NumMoments";
-      get_hdf5<int>(&number_moments, file, tmp);
+      get_hdf5<int>(&number_moments, file, tmp, 1);
 
       tmp = base_grp + "Orbitals";
       H5::DataSet orb_dset = file->openDataSet(tmp);
@@ -89,7 +89,7 @@ void Simulation<T, D>::calc_custom_one_local()
       const std::string base = base_grp + "Vertex0";
       std::string path = base + "/NumCoefficients";
       int number_coefficients;
-      get_hdf5<int>(&number_coefficients, file, path);
+      get_hdf5<int>(&number_coefficients, file, path, 1);
       coefs.resize(number_coefficients);
       path = base + "/Coefficients";
       get_hdf5<T>(coefs.data(), file, path);

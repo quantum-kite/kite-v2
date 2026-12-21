@@ -28,7 +28,7 @@ void Simulation<T, D>::calc_lcm()
     try {
       int dummy_variable;
       get_hdf5<
-        int>(&dummy_variable, file, (char *)"/Calculation/LCM/NumDisorder");
+        int>(&dummy_variable, file, (char *)"/Calculation/LCM/NumDisorder", 1);
       Global.calculate_lcm = true;
     } catch (H5::Exception &e) {
       debug_message("LCM: no need to calculate it.\n");
@@ -53,9 +53,9 @@ void Simulation<T, D>::calc_lcm()
     {
       H5::H5File *file = new H5::H5File(name, H5F_ACC_RDONLY);
       get_hdf5<
-        int>(&number_samples, file, (char *)"/Calculation/LCM/NumDisorder");
-      get_hdf5<value_type>(&energy, file, (char *)"/Calculation/LCM/Miu");
-      get_hdf5<value_type>(&beta, file, (char *)"/Calculation/LCM/Beta");
+        int>(&number_samples, file, (char *)"/Calculation/LCM/NumDisorder", 1);
+      get_hdf5<value_type>(&energy, file, (char *)"/Calculation/LCM/Miu", 1);
+      get_hdf5<value_type>(&beta, file, (char *)"/Calculation/LCM/Beta", 1);
       get_hdf5<int>(pos.data(), file, (char *)"/Calculation/LCM/Pos");
       file->close();
       delete file;
@@ -78,7 +78,7 @@ void Simulation<T, D>::lcm(
 #pragma omp critical
   {
     H5::H5File *file = new H5::H5File(name, H5F_ACC_RDONLY);
-    get_hdf5<value_type>(&energy_scale, file, (char *)"/EnergyScale");
+    get_hdf5<value_type>(&energy_scale, file, (char *)"/EnergyScale", 1);
     file->close();
     delete file;
   }

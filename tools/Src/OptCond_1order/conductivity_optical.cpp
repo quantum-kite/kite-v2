@@ -144,7 +144,7 @@ bool conductivity_optical<T, DIM>::is_required(){
     std::string dirName = "/Calculation/conductivity_optical/";
     bool result = false;
     try{
-        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());
+        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -172,14 +172,14 @@ bool conductivity_optical<T, DIM>::fetch_parameters(){
 	debug_message("Fetching direction.\n");
   // Fetch the direction of the conductivity and convert it to a string
   std::string dirName = "/Calculation/conductivity_optical/";
-  get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str());									
+  get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str(), 1);									
   std::string dirString = num2str2(direction);
 
 	debug_message("Fetching NumMoments, Temperature and NumPoints.\n");
   // Fetch the number of Chebyshev Moments, temperature and number of points
-	get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str());	
-	get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str());	
-	get_hdf5(&NumPoints, &file, (char*)(dirName+"NumPoints").c_str());	
+	get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);	
+	get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str(), 1);	
+	get_hdf5(&NumPoints, &file, (char*)(dirName+"NumPoints").c_str(), 1);	
 
   NumMoments = MaxMoments;
   default_NumMoments = true;

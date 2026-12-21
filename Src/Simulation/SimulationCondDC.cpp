@@ -41,7 +41,7 @@ void Simulation<T,D>::calc_conddc(){
   Global.calculate_conddc = false;
   try{
     int dummy_variable;
-    get_hdf5<int>(&dummy_variable,  file, (char *)   "/Calculation/conductivity_dc/NumMoments");
+    get_hdf5<int>(&dummy_variable,  file, (char *)   "/Calculation/conductivity_dc/NumMoments", 1);
     Global.calculate_conddc = true;
   } catch(H5::Exception& e) {debug_message("CondDC: no need to calculate CondDC.\n");}
   file->close();
@@ -64,10 +64,10 @@ if(local_calculate_conddc){
     H5::H5File * file = new H5::H5File(name, H5F_ACC_RDONLY);
 
     debug_message("DC conductivity: checking if we need to calculate DC conductivity.\n");
-    get_hdf5<int>(&direction, file, (char *) "/Calculation/conductivity_dc/Direction");
-    get_hdf5<int>(&NMoments, file, (char *)  "/Calculation/conductivity_dc/NumMoments");
-    get_hdf5<int>(&NRandom, file, (char *)   "/Calculation/conductivity_dc/NumRandoms");
-    get_hdf5<int>(&NDisorder, file, (char *) "/Calculation/conductivity_dc/NumDisorder");
+    get_hdf5<int>(&direction, file, (char *) "/Calculation/conductivity_dc/Direction", 1);
+    get_hdf5<int>(&NMoments, file, (char *)  "/Calculation/conductivity_dc/NumMoments", 1);
+    get_hdf5<int>(&NRandom, file, (char *)   "/Calculation/conductivity_dc/NumRandoms", 1);
+    get_hdf5<int>(&NDisorder, file, (char *) "/Calculation/conductivity_dc/NumDisorder", 1);
 
     file->close();
     delete file;

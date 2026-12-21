@@ -49,7 +49,7 @@ void Simulation<T,D>::calc_singleshot() {
   Global.calculate_singleshot = false;
   try{
     debug_message("single_shot dc checking if we need to calculate it.\n");
-    get_hdf5<int>(&direction, file1, (char *)   "/Calculation/singleshot_conductivity_dc/Direction");
+    get_hdf5<int>(&direction, file1, (char *)   "/Calculation/singleshot_conductivity_dc/Direction", 1);
     Global.calculate_singleshot = true;
     
   } catch(H5::Exception& e) {debug_message("singleshot dc: no need to calculate it.\n");}
@@ -72,9 +72,9 @@ void Simulation<T,D>::calc_singleshot() {
 #pragma omp critical
 {
       H5::H5File * file = new H5::H5File(name, H5F_ACC_RDONLY);
-    get_hdf5<int>(&direction, file, (char *)   "/Calculation/singleshot_conductivity_dc/Direction");
-    get_hdf5<int>(&NRandom, file, (char *)   "/Calculation/singleshot_conductivity_dc/NumRandoms");
-    get_hdf5<int>(&NDisorder, file, (char *)   "/Calculation/singleshot_conductivity_dc/NumDisorder");
+    get_hdf5<int>(&direction, file, (char *)   "/Calculation/singleshot_conductivity_dc/Direction", 1);
+    get_hdf5<int>(&NRandom, file, (char *)   "/Calculation/singleshot_conductivity_dc/NumRandoms", 1);
+    get_hdf5<int>(&NDisorder, file, (char *)   "/Calculation/singleshot_conductivity_dc/NumDisorder", 1);
        
     if(direction == 0)
       direction_string = "x,x";
@@ -152,7 +152,7 @@ void Simulation<T,D>::singleshot(Eigen::Array<double, -1, 1> energies,
 #pragma omp critical
 {
   H5::H5File * fetchfile         = new H5::H5File(name, H5F_ACC_RDONLY);
-  get_hdf5<double>(&EnergyScale,  fetchfile, (char *)   "/EnergyScale");
+  get_hdf5<double>(&EnergyScale,  fetchfile, (char *)   "/EnergyScale", 1);
   fetchfile->close();
   delete fetchfile;
 }

@@ -65,7 +65,7 @@ bool customtwo<T, DIM>::is_required(){
     bool result = false;
     try{
         int dummy;
-        get_hdf5(&dummy, &file, (char*)(dirName+"NumVelocities").c_str());
+        get_hdf5(&dummy, &file, (char*)(dirName+"NumVelocities").c_str(), 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -116,11 +116,11 @@ bool customtwo<T, DIM>::fetch_parameters(){
 
     std::string dirName = "/Calculation/CustomTwo/";
 
-    get_hdf5(&NumVelocities, &file, (char*)(dirName+"NumVelocities").c_str());
+    get_hdf5(&NumVelocities, &file, (char*)(dirName+"NumVelocities").c_str(), 1);
 
     int numMomentsA, numMomentsB;
-    get_hdf5(&numMomentsA, &file, (char*)(dirName+"Vertex0/NumMoments").c_str());
-    get_hdf5(&numMomentsB, &file, (char*)(dirName+"Vertex1/NumMoments").c_str());
+    get_hdf5(&numMomentsA, &file, (char*)(dirName+"Vertex0/NumMoments").c_str(), 1);
+    get_hdf5(&numMomentsB, &file, (char*)(dirName+"Vertex1/NumMoments").c_str(), 1);
 
     if(numMomentsA != numMomentsB){
         file.close();
@@ -133,7 +133,7 @@ bool customtwo<T, DIM>::fetch_parameters(){
         // already divided it by SCALE -- same convention and same dataset shape
         // as conductivity_dc, whose read this mirrors. Dividing again here ran
         // every custom_two at T/SCALE.
-        get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str());
+        get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str(), 1);
         beta = 1.0/temperature;
         default_temp = false;
     } catch(H5::Exception& e){}

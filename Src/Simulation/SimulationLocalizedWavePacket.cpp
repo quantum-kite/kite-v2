@@ -339,7 +339,7 @@ void Simulation<T, D>::calc_localized_wavepacket()
       get_hdf5<int>(
         &dummy_variable, file,
         (char *)"/Calculation/localized_wave_packet/Measurements"
-      );
+      , 1);
       Global.calculate_localized_wavepacket = true;
     } catch (H5::Exception &e) {
       debug_message("localized_wavepacket: no need to calculate it.\n");
@@ -372,15 +372,15 @@ void Simulation<T, D>::calc_localized_wavepacket()
       H5::H5File* file = new H5::H5File(name, H5F_ACC_RDONLY);
       get_hdf5<value_type>(
         &time, file, (char *)"/Calculation/localized_wave_packet/Time"
-      );
+      , 1);
       get_hdf5<unsigned>(
         &num_measures, file,
         (char *)"/Calculation/localized_wave_packet/Measurements"
-      );
+      , 1);
       get_hdf5<unsigned>(
         &num_spectral_moments, file,
         (char *)"/Calculation/localized_wave_packet/NumSpectralMoments"
-      );
+      , 1);
       get_hdf5<value_type>(
         pos.data(), file,
         (char *)"/Calculation/localized_wave_packet/InitialPos"
@@ -392,7 +392,7 @@ void Simulation<T, D>::calc_localized_wavepacket()
       get_hdf5<value_type>(
         &width, file,
         (char *)"/Calculation/localized_wave_packet/Width"
-      );
+      , 1);
       get_hdf5<value_type>(
         energy_window.data(), file,
         (char *)"/Calculation/localized_wave_packet/EnergyWindow"
@@ -400,7 +400,7 @@ void Simulation<T, D>::calc_localized_wavepacket()
       get_hdf5<unsigned long>(
         &num_probes, file,
         (char *)"/Calculation/localized_wave_packet/NumProbes"
-      );
+      , 1);
 
       probe_coords.resize(num_probes, D + 1);
       if (num_probes > 0) {
@@ -412,11 +412,11 @@ void Simulation<T, D>::calc_localized_wavepacket()
       get_hdf5<unsigned long>(
         &sample_start, file,
         (char *)"/Calculation/localized_wave_packet/SampleStart"
-      );
+      , 1);
       get_hdf5<unsigned long>(
         &sample_L, file,
         (char *)"/Calculation/localized_wave_packet/SampleLength"
-      );
+      , 1);
 
       file->close();
       delete file;
@@ -450,8 +450,8 @@ void Simulation<T, D>::localized_wavepacket(
 #pragma omp critical
     {
       H5::H5File* file = new H5::H5File(name, H5F_ACC_RDONLY);
-      get_hdf5<value_type>(&energy_scale, file, (char *)"/EnergyScale");
-      get_hdf5<value_type>(&energy_shift, file, (char *)"/EnergyShift");
+      get_hdf5<value_type>(&energy_scale, file, (char *)"/EnergyScale", 1);
+      get_hdf5<value_type>(&energy_shift, file, (char *)"/EnergyShift", 1);
       file->close();
       delete file;
     }

@@ -123,7 +123,7 @@ void Simulation<T,D>::calc_LDOS(){
     H5::H5File * file = new H5::H5File(name, H5F_ACC_RDONLY);
     try{
       int dummy_var;
-      get_hdf5<int>(&dummy_var, file, (char *) "/Calculation/ldos/NumDisorder");
+      get_hdf5<int>(&dummy_var, file, (char *) "/Calculation/ldos/NumDisorder", 1);
       Global.calculate_ldos = true;
     } catch(H5::Exception& e) {
       debug_message("ldos: no need to calculate.\n");
@@ -162,8 +162,8 @@ void Simulation<T,D>::calc_LDOS(){
       ldos_Orbitals  = Eigen::Array<unsigned long, -1, 1>::Zero(dim[0],1);
       ldos_Positions = Eigen::Array<unsigned long, -1, 1>::Zero(dim[0],1);
       
-      get_hdf5<unsigned>(&ldos_NumMoments, file, (char *) "/Calculation/ldos/NumMoments");
-      get_hdf5<unsigned>(&ldos_NumDisorder, file, (char *) "/Calculation/ldos/NumDisorder");
+      get_hdf5<unsigned>(&ldos_NumMoments, file, (char *) "/Calculation/ldos/NumMoments", 1);
+      get_hdf5<unsigned>(&ldos_NumDisorder, file, (char *) "/Calculation/ldos/NumDisorder", 1);
       get_hdf5<unsigned long>(ldos_Orbitals.data(), file, (char *) "/Calculation/ldos/Orbitals");
       get_hdf5<unsigned long>(ldos_Positions.data(), file, (char *) "/Calculation/ldos/FixPosition");
       file->close();  

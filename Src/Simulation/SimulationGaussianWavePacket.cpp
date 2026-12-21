@@ -45,7 +45,7 @@ void Simulation<T, DIM>::calc_wavepacket(){
         H5::H5File * file = new H5::H5File(name, H5F_ACC_RDONLY);
       try{
         int dummy_var;
-        get_hdf5<int>(&dummy_var, file, (char *) "/Calculation/gaussian_wave_packet/NumDisorder");
+        get_hdf5<int>(&dummy_var, file, (char *) "/Calculation/gaussian_wave_packet/NumDisorder", 1);
         Global.calculate_wavepacket = 1;
       } catch(H5::Exception& e) {debug_message("Wavepacket: no need to calculate.\n");}
         file->close();  
@@ -114,13 +114,13 @@ void Simulation<T,D>::Gaussian_Wave_Packet(){
     k_vector  = Eigen::Matrix<double,-1, -1>::Zero(dim[1],dim[0]);
     spinor    = Eigen::Matrix<     T,-1, -1>::Zero(r.Orb,dim[0]);
     vb = Eigen::Matrix<     double,1, D>::Zero(D);
-    get_hdf5    <int>(&NumDisorder,    file, (char *) "/Calculation/gaussian_wave_packet/NumDisorder");
-    get_hdf5    <int>(&NumMoments,     file, (char *) "/Calculation/gaussian_wave_packet/NumMoments" );
-    get_hdf5    <int>(&NumPoints,      file, (char *) "/Calculation/gaussian_wave_packet/NumPoints"  );
-    get_hdf5  <float>(&timestep,       file, (char *) "/Calculation/gaussian_wave_packet/timestep"   );
-    get_hdf5 <double>(&width,          file, (char *) "/Calculation/gaussian_wave_packet/width"      );
-    get_hdf5 <double>(&energy_scale,   file, (char *) "/EnergyScale");
-    get_hdf5 <double>(&energy_shift,   file, (char *) "/EnergyShift");
+    get_hdf5    <int>(&NumDisorder,    file, (char *) "/Calculation/gaussian_wave_packet/NumDisorder", 1);
+    get_hdf5    <int>(&NumMoments,     file, (char *) "/Calculation/gaussian_wave_packet/NumMoments" , 1);
+    get_hdf5    <int>(&NumPoints,      file, (char *) "/Calculation/gaussian_wave_packet/NumPoints"  , 1);
+    get_hdf5  <float>(&timestep,       file, (char *) "/Calculation/gaussian_wave_packet/timestep"   , 1);
+    get_hdf5 <double>(&width,          file, (char *) "/Calculation/gaussian_wave_packet/width"      , 1);
+    get_hdf5 <double>(&energy_scale,   file, (char *) "/EnergyScale", 1);
+    get_hdf5 <double>(&energy_shift,   file, (char *) "/EnergyShift", 1);
     get_hdf5      <T>(spinor.data(),   file, (char *) "/Calculation/gaussian_wave_packet/spinor");
     get_hdf5     <double>(vb.data(),   file, (char *) "/Calculation/gaussian_wave_packet/mean_value");
     get_hdf5 <double>(k_vector.data(), file, (char *) "/Calculation/gaussian_wave_packet/k_vector");

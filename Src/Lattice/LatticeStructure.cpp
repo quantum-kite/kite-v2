@@ -21,7 +21,7 @@ LatticeStructure<D>::LatticeStructure(char *name )
 #pragma omp critical
   {
     H5::H5File *file = new H5::H5File(name, H5F_ACC_RDONLY);
-    get_hdf5<unsigned>(&Orb, file, (char *) "/NOrbitals");
+    get_hdf5<unsigned>(&Orb, file, (char *) "/NOrbitals", 1);
     get_hdf5<double>(rLat.data(), file, (char *) "/LattVectors");    
     rOrb = Eigen::MatrixXd::Zero(D, Orb);
     get_hdf5<double>(rOrb.data(), file, (char *) "/OrbPositions");
@@ -35,7 +35,7 @@ LatticeStructure<D>::LatticeStructure(char *name )
     
     try {
       H5::Exception::dontPrint();
-      get_hdf5<int>(&MagneticField, file, (char *) "/Hamiltonian/MagneticFieldMul");
+      get_hdf5<int>(&MagneticField, file, (char *) "/Hamiltonian/MagneticFieldMul", 1);
     }
     catch (H5::Exception& e){}
     file->close();

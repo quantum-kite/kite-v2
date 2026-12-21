@@ -68,7 +68,7 @@ void Simulation<T,D>::calc_DOS(){
   Global.calculate_dos = false;
   try{
     int dummy_variable;
-    get_hdf5<int>(&dummy_variable,  file, (char *)   "/Calculation/dos/NumMoments");
+    get_hdf5<int>(&dummy_variable,  file, (char *)   "/Calculation/dos/NumMoments", 1);
     Global.calculate_dos = true;
   } catch(H5::Exception& e) {debug_message("DOS: no need to calculate DOS.\n");}
   file->close();
@@ -91,9 +91,9 @@ if(local_calculate_dos){
     H5::H5File * file = new H5::H5File(name, H5F_ACC_RDONLY);
 
     debug_message("DOS: checking if we need to calculate DOS.\n");
-    get_hdf5<int>(&NMoments,  file, (char *)   "/Calculation/dos/NumMoments");
-    get_hdf5<int>(&NDisorder, file, (char *)   "/Calculation/dos/NumDisorder");
-    get_hdf5<int>(&NRandom,   file, (char *)   "/Calculation/dos/NumRandoms");
+    get_hdf5<int>(&NMoments,  file, (char *)   "/Calculation/dos/NumMoments", 1);
+    get_hdf5<int>(&NDisorder, file, (char *)   "/Calculation/dos/NumDisorder", 1);
+    get_hdf5<int>(&NRandom,   file, (char *)   "/Calculation/dos/NumRandoms", 1);
     file->close();
     delete file;
 

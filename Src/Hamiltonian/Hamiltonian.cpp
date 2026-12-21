@@ -39,7 +39,7 @@ Hamiltonian<T, D>::Hamiltonian(
 #pragma omp critical
   {
     H5::H5File *file = new H5::H5File(filename, H5F_ACC_RDONLY);
-    get_hdf5<double>(&EnergyScale, file, (char *)"/EnergyScale");
+    get_hdf5<double>(&EnergyScale, file, (char *)"/EnergyScale", 1);
     delete file;
   }
   /* Anderson disorder */
@@ -141,7 +141,7 @@ void Hamiltonian<T,D>::build_vacancies_disorder()
           std::string field = *id + std::string("/Concentration");
           try {
             H5::Exception::dontPrint();
-            get_hdf5<double> ( &p, file, field );
+            get_hdf5<double> ( &p, file, field , 1);
           } catch(H5::Exception& e) {
             // Do nothing
             p = 0.;
@@ -162,7 +162,7 @@ void Hamiltonian<T,D>::build_vacancies_disorder()
           };
           
           field = *id + std::string("/NumOrbitals");
-          get_hdf5<int> ( &n, file, field );
+          get_hdf5<int> ( &n, file, field , 1);
           orbit.resize(n);
           field = *id + std::string("/Orbitals");
           get_hdf5<int> ( orbit.data(), file, field );
@@ -208,7 +208,7 @@ void Hamiltonian<T,D>::build_Anderson_disorder() {
       get_hdf5<unsigned>(
         &check_local_potential, file,
         (char *)"/Hamiltonian/CustomLocalPotential"
-      );
+      , 1);
     }
     catch (...){}
     delete file;

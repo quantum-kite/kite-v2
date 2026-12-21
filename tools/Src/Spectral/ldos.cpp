@@ -93,7 +93,7 @@ bool ldos<T, DIM>::is_required(){
     bool result = false;
     try{
         H5::Exception::dontPrint();
-        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());									
+        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);									
         result = true;
     } catch(H5::Exception& e){}
   
@@ -187,7 +187,7 @@ bool ldos<T, DIM>::fetch_parameters(){
   energies = Eigen::Matrix<float, -1, -1>::Zero(NumEnergies,1);
   
   //Fetch the relevant parameters from the hdf file
-  get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str());	
+  get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);	
   get_hdf5(ldos_Orbitals.data(), &file, (char*)"/Calculation/ldos/Orbitals");
   get_hdf5(ldos_Positions.data(), &file, (char*)"/Calculation/ldos/FixPosition");
   get_hdf5(energies.data(), &file, (char*)"/Calculation/ldos/Energy");

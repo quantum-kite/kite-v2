@@ -53,10 +53,10 @@ void Simulation<T, D>::calc_ldos_operators()
       std::string tmp = "/Calculation/ldos_map/Operators";
       my_get_hdf5(operator_labels, *file, tmp);
 
-      get_hdf5<int>(&vectors, file, (char *) "/Calculation/ldos_map/NumVectors");
-      get_hdf5<value_type>(&energy, file, (char *) "/Calculation/ldos_map/Energy");
-      get_hdf5<value_type>(&sigma, file, (char *) "/Calculation/ldos_map/Sigma");
-      get_hdf5<int>(&coef_id, file, (char *) "/Calculation/ldos_map/Coef_ID");
+      get_hdf5<int>(&vectors, file, (char *) "/Calculation/ldos_map/NumVectors", 1);
+      get_hdf5<value_type>(&energy, file, (char *) "/Calculation/ldos_map/Energy", 1);
+      get_hdf5<value_type>(&sigma, file, (char *) "/Calculation/ldos_map/Sigma", 1);
+      get_hdf5<int>(&coef_id, file, (char *) "/Calculation/ldos_map/Coef_ID", 1);
 
       H5::Group grp = file->openGroup("/Calculation/ldos_map/CustomOperators/");
       for (const auto &label : operator_labels) {
@@ -107,8 +107,8 @@ void Simulation<T, D>::ldos_operators(
 #pragma omp critical
     {
       H5::H5File *file = new H5::H5File(name, H5F_ACC_RDONLY);
-      get_hdf5<value_type>(&energy_scale, file, (char *) "/EnergyScale");
-      get_hdf5<value_type>(&energy_shift, file, (char *) "/EnergyShift");
+      get_hdf5<value_type>(&energy_scale, file, (char *) "/EnergyScale", 1);
+      get_hdf5<value_type>(&energy_shift, file, (char *) "/EnergyShift", 1);
       file->close();
       delete file;
     }

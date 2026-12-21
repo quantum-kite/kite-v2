@@ -192,8 +192,8 @@ void Simulation<T, D>::calc_LDOS_operators()
       std::string tmp = "/Calculation/ldos/Operators";
       my_get_hdf5(operator_labels, *file, tmp);
 
-      get_hdf5<unsigned>(&NMoments, file, (char *) "/Calculation/ldos/NumMoments");
-      get_hdf5<unsigned>(&NDisorder, file, (char *) "/Calculation/ldos/NumDisorder");
+      get_hdf5<unsigned>(&NMoments, file, (char *) "/Calculation/ldos/NumMoments", 1);
+      get_hdf5<unsigned>(&NDisorder, file, (char *) "/Calculation/ldos/NumDisorder", 1);
 
       H5::DataSet *dataset;
       H5::DataSpace *dataspace;

@@ -30,7 +30,7 @@ void Simulation<T, D>::calc_spectral(GlobalFFT<value_type> &global_fft_)
     std::string tmp = "/Calculation/spectral_map/NumVectors";
     try {
       int dummy_variable;
-      get_hdf5<int>(&dummy_variable, &file, tmp);
+      get_hdf5<int>(&dummy_variable, &file, tmp, 1);
       Global.calculate_spectral_map = true;
     } catch (H5::Exception &e) {
       debug_message("spectral map: no need to calculate it.\n");
@@ -56,13 +56,13 @@ void Simulation<T, D>::calc_spectral(GlobalFFT<value_type> &global_fft_)
       const std::string base = "/Calculation/spectral_map/";
       std::string tmp;
       tmp = base + "NumVectors";
-      get_hdf5<int>(&vectors, &file, tmp);
+      get_hdf5<int>(&vectors, &file, tmp, 1);
       tmp = base + "Energy";
-      get_hdf5<value_type>(&energy, &file, tmp);
+      get_hdf5<value_type>(&energy, &file, tmp, 1);
       tmp = base + "Sigma";
-      get_hdf5<value_type>(&sigma, &file, tmp);
+      get_hdf5<value_type>(&sigma, &file, tmp, 1);
       tmp = base + "Coef_ID";
-      get_hdf5<int>(&coef_id, &file, tmp);
+      get_hdf5<int>(&coef_id, &file, tmp, 1);
       file.close();
     }
     spectral(vectors, energy, sigma, coef_id, global_fft_);
@@ -86,9 +86,9 @@ void Simulation<T, D>::spectral(
     {
       H5::H5File file(name, H5F_ACC_RDONLY);
       std::string tmp = "/EnergyScale";
-      get_hdf5<value_type>(&energy_scale, &file, tmp);
+      get_hdf5<value_type>(&energy_scale, &file, tmp, 1);
       tmp = "/EnergyShift";
-      get_hdf5<value_type>(&energy_shift, &file, tmp);
+      get_hdf5<value_type>(&energy_shift, &file, tmp, 1);
       file.close();
     }
 #pragma omp barrier

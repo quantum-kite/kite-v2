@@ -37,13 +37,13 @@ GlobalSimulation<T, D>::GlobalSimulation(char *name) : rglobal(name)
   std::string path;
   H5::H5File file(name, H5F_ACC_RDONLY);
   path = "/EnergyScale";
-  get_hdf5<double>(&EnergyScale, &file, path);
+  get_hdf5<double>(&EnergyScale, &file, path, 1);
   unsigned s0;
   path = "/Seed0";
-  get_hdf5<unsigned>(&s0, &file, path);
+  get_hdf5<unsigned>(&s0, &file, path, 1);
   unsigned s1;
   path = "/Seed1";
-  get_hdf5<unsigned>(&s1, &file, path);
+  get_hdf5<unsigned>(&s1, &file, path, 1);
 
   // The block-stepping calculations accumulate in blocks of MEMORY, and the
   // inner loop always runs the full block, so a moment count that is not a
@@ -76,7 +76,7 @@ GlobalSimulation<T, D>::GlobalSimulation(char *name) : rglobal(name)
       const int stride = entry.second;
       int moments = 0;
       try {
-        get_hdf5<int>(&moments, &file, moments_path);
+        get_hdf5<int>(&moments, &file, moments_path, 1);
       } catch (H5::Exception &) {
         continue;  // this calculation was not requested
       }

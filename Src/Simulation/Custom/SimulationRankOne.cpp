@@ -163,7 +163,7 @@ void Simulation<T, D>::calc_custom_one()
     Global.calculate_custom_one = false;
     try {
       int dummy_variable;
-      get_hdf5<int>(&dummy_variable, file, tmp);
+      get_hdf5<int>(&dummy_variable, file, tmp, 1);
       Global.calculate_custom_one = true;
     } catch (H5::Exception &e) {
       debug_message("Custom Density: no need to calculate Custom One.\n");
@@ -197,9 +197,9 @@ void Simulation<T, D>::calc_custom_one()
         "Custom Density: checking if we need to calculate Custom One.\n"
       );
       tmp = base_grp + "NumDisorder";
-      get_hdf5<int>(&number_samples, file, tmp);
+      get_hdf5<int>(&number_samples, file, tmp, 1);
       tmp = base_grp + "NumVectors";
-      get_hdf5<int>(&number_vectors, file, tmp);
+      get_hdf5<int>(&number_vectors, file, tmp, 1);
 
       tmp = base_grp + "CustomOperators/";
       H5::Group grp;
@@ -215,11 +215,11 @@ void Simulation<T, D>::calc_custom_one()
         }
       }
       tmp = base_grp + "NumMoments";
-      get_hdf5<int>(&number_moments, file, tmp);
+      get_hdf5<int>(&number_moments, file, tmp, 1);
       tmp = base_grp + "NumVelocities";
-      get_hdf5<int>(&number_velocities, file, tmp);
+      get_hdf5<int>(&number_velocities, file, tmp, 1);
       tmp = base_grp + "NumCoefficients";
-      get_hdf5<int>(&number_coefficients, file, tmp);
+      get_hdf5<int>(&number_coefficients, file, tmp, 1);
 
       tmp = base_grp + "Coefficients";
       coefs.resize(number_coefficients);

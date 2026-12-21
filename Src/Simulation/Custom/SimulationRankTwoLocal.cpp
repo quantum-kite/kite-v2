@@ -28,7 +28,7 @@ void Simulation<T, D>::calc_custom_two_local()
     Global.calculate_custom_two_local = false;
     try {
       int dummy_variable;
-      get_hdf5<int>(&dummy_variable, &file, tmp);
+      get_hdf5<int>(&dummy_variable, &file, tmp, 1);
       Global.calculate_custom_two_local = true;
     } catch (H5::Exception &e) {
       debug_message("CustomTwoLocal: no need to calculate Custom Two Local.\n");
@@ -61,7 +61,7 @@ void Simulation<T, D>::calc_custom_two_local()
         const std::string base = base_grp + "Vertex" + std::to_string(i);
         path = base + "/NumCoefficients";
         int number_coefficients;
-        get_hdf5<int>(&number_coefficients, &file, path);
+        get_hdf5<int>(&number_coefficients, &file, path, 1);
         coefs.at(i).resize(number_coefficients);
         path = base + "/Coefficients";
         get_hdf5<T>(coefs[i].data(), &file, path);

@@ -78,7 +78,7 @@ bool wavepacket<T, DIM>::is_required(){
 
     bool result = false;
     try{
-        get_hdf5(&NumDisorder, &file, (char*)"/Calculation/gaussian_wave_packet/NumDisorder");
+        get_hdf5(&NumDisorder, &file, (char*)"/Calculation/gaussian_wave_packet/NumDisorder", 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -122,14 +122,14 @@ bool wavepacket<T, DIM>::fetch_parameters(){
 
     const std::string dirName = "/Calculation/gaussian_wave_packet/";
 
-    get_hdf5(&NumDisorder, &file, (char*)(dirName+"NumDisorder").c_str());
-    get_hdf5(&NumMoments,  &file, (char*)(dirName+"NumMoments").c_str());
-    get_hdf5(&NumPoints,   &file, (char*)(dirName+"NumPoints").c_str());
-    get_hdf5(&width,       &file, (char*)(dirName+"width").c_str());
+    get_hdf5(&NumDisorder, &file, (char*)(dirName+"NumDisorder").c_str(), 1);
+    get_hdf5(&NumMoments,  &file, (char*)(dirName+"NumMoments").c_str(), 1);
+    get_hdf5(&NumPoints,   &file, (char*)(dirName+"NumPoints").c_str(), 1);
+    get_hdf5(&width,       &file, (char*)(dirName+"width").c_str(), 1);
 
     // timestep is stored single-precision whatever the run's precision is.
     float stored_timestep;
-    get_hdf5(&stored_timestep, &file, (char*)(dirName+"timestep").c_str());
+    get_hdf5(&stored_timestep, &file, (char*)(dirName+"timestep").c_str(), 1);
     timestep = stored_timestep;
 
     // Every series is written as an Eigen (NumPoints, 1) complex array, one per

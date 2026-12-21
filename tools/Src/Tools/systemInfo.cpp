@@ -62,16 +62,16 @@ void system_info<T, DIM>::read(){
 	dim = DIM;										// two-dimensional or three-dimensional
 	size = Eigen::Array<int,1,-1>::Zero(1,dim);		// size of the sample
 	get_hdf5(size.data(), &file, (char*)"L");
-	get_hdf5(&isComplex, &file, (char*)"IS_COMPLEX"); // is the Hamiltonian a complex matrix?
+	get_hdf5(&isComplex, &file, (char*)"IS_COMPLEX", 1); // is the Hamiltonian a complex matrix?
 	
 	vectors = Eigen::Array<double,-1,-1>::Zero(dim,dim);	// Basis of primitive vectors that generate the lattice
 	get_hdf5(vectors.data(), &file, (char*)"LattVectors");
 	unit_cell_area = fabs(vectors.matrix().determinant());	// Use the basis vectors to determine the area of the unit cell
 	
   debug_message("Reading the energy scale, number of orbitals NOrbitals and their positions OrbPositions\n");
-  get_hdf5(&energy_scale, &file, (char*)"EnergyScale");								// energy scale
-  get_hdf5(&energy_shift, &file, (char*)"EnergyShift");								// energy shift
-  get_hdf5(&num_orbitals, &file, (char*)"NOrbitals");									// number of orbitals in each unit cell	
+  get_hdf5(&energy_scale, &file, (char*)"EnergyScale", 1);								// energy scale
+  get_hdf5(&energy_shift, &file, (char*)"EnergyShift", 1);								// energy shift
+  get_hdf5(&num_orbitals, &file, (char*)"NOrbitals", 1);									// number of orbitals in each unit cell	
   orbital_positions = Eigen::Array<double,-1,-1>::Zero(num_orbitals, dim);	// position of each of those orbitals
   get_hdf5(orbital_positions.data(), &file, (char*)"OrbPositions");
 
@@ -90,8 +90,8 @@ void system_info<T, DIM>::read(){
    //Information about the data types
   //debug_message("Reading data type and checking whether it is complex.\n");
   //int precision = 1, complex;
-  //get_hdf5(&complex, &file, (char *) "/IS_COMPLEX");
-  //get_hdf5(&precision,  &file, (char *) "/PRECISION");
+  //get_hdf5(&complex, &file, (char *) "/IS_COMPLEX", 1);
+  //get_hdf5(&precision,  &file, (char *) "/PRECISION", 1);
 	
 	file.close();
 	debug_message("Left info::read.\n");

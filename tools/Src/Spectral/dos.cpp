@@ -69,7 +69,7 @@ bool dos<T, DIM>::is_required(){
     dirName = "/Calculation/dos/";
     bool result = false;
     try{
-        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());
+        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -173,8 +173,8 @@ bool dos<T, DIM>::fetch_parameters(){
     dirName = "/Calculation/dos/";
     
     // Fetch the number of Chebyshev Moments, temperature and number of points
-    get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str());	
-    get_hdf5(&NEnergies, &file, (char*)(dirName+"NumPoints").c_str());	
+    get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);	
+    get_hdf5(&NEnergies, &file, (char*)(dirName+"NumPoints").c_str(), 1);	
     default_NEnergies = false;
 
     // Check whether the matrices we're going to retrieve are complex or not
@@ -207,8 +207,8 @@ bool dos<T, DIM>::fetch_parameters(){
     double shift = systemInfo->energy_shift;
     try{
 		debug_message("Fetching DoS energy window.\n");
-		get_hdf5(&Emin, &file, (char*)(dirName+"dos_Emin").c_str());
-		get_hdf5(&Emax, &file, (char*)(dirName+"dos_Emax").c_str());
+		get_hdf5(&Emin, &file, (char*)(dirName+"dos_Emin").c_str(), 1);
+		get_hdf5(&Emax, &file, (char*)(dirName+"dos_Emax").c_str(), 1);
         Emin = (Emin-shift)/scale;
         Emax = (Emax-shift)/scale;
     } catch(H5::Exception& e) {debug_message("DOS: Energy window was not specified.\n");}

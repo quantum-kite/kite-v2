@@ -63,7 +63,7 @@ bool singleshot<T, DIM>::is_required(){
     bool result = false;
     try{
         get_hdf5(&Direction, &file,
-                 (char*)"/Calculation/singleshot_conductivity_dc/Direction");
+                 (char*)"/Calculation/singleshot_conductivity_dc/Direction", 1);
         result = true;
     } catch(H5::Exception& e){}
 

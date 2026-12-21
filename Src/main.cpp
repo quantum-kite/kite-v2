@@ -44,9 +44,9 @@ int main(int argc, char *argv[]){
   int precision = 1, dim, is_complex;
 
   H5::H5File *file = new H5::H5File(argv[1], H5F_ACC_RDONLY);
-  get_hdf5(&is_complex, file, (char *) "/IS_COMPLEX");
-  get_hdf5(&precision,  file, (char *) "/PRECISION");
-  get_hdf5(&dim,        file, (char *) "/DIM");
+  get_hdf5(&is_complex, file, (char *) "/IS_COMPLEX", 1);
+  get_hdf5(&precision,  file, (char *) "/PRECISION", 1);
+  get_hdf5(&dim,        file, (char *) "/DIM", 1);
   
   
   file->close();

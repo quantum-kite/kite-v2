@@ -126,7 +126,7 @@ void Simulation<T, DIM>::calc_ARPES(){
         Global.calculate_arpes = false;
     try{
         int dummy_var;
-        get_hdf5<int>(&dummy_var, file, (char *) "/Calculation/arpes/NumDisorder");
+        get_hdf5<int>(&dummy_var, file, (char *) "/Calculation/arpes/NumDisorder", 1);
         Global.calculate_arpes = true;
     } catch(H5::Exception& e) {debug_message("ARPES: no need to calculate.\n");}
         file->close();  
@@ -179,8 +179,8 @@ void Simulation<T, DIM>::calc_ARPES(){
       k_vectors = Eigen::Array<double,-1, -1>::Zero(dim_k[1], dim_k[0]);
       weight    = Eigen::Matrix<    T,-1,  1>::Zero(dim_w[1], dim_w[0]);
 
-      get_hdf5    <int>(&NumDisorder,       file, (char *) "/Calculation/arpes/NumDisorder");
-      get_hdf5    <int>(&NumMoments,        file, (char *) "/Calculation/arpes/NumMoments" );
+      get_hdf5    <int>(&NumDisorder,       file, (char *) "/Calculation/arpes/NumDisorder", 1);
+      get_hdf5    <int>(&NumMoments,        file, (char *) "/Calculation/arpes/NumMoments" , 1);
       // Read directly as T: for a complex simulation (is_complex=True) this reads the
       // full complex weight (matching the HDF5 compound "r"/"i" layout that kite.py
       // writes when a complex weight is supplied); for a real simulation it reads a

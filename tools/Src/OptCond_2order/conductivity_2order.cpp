@@ -165,7 +165,7 @@ conductivity_nonlinear<T, DIM>::conductivity_nonlinear(system_info<T, DIM>& info
   // check whether the conductivity_nonlinear was asked for
   try{
     H5::Exception::dontPrint();
-    get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str());									
+    get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str(), 1);									
     isRequired = true;
   } catch(H5::Exception& e){}
   
@@ -280,15 +280,15 @@ bool conductivity_nonlinear<T, DIM>::fetch_parameters(){
   imaginary = std::complex<T>(0.0, 1.0);
   
   // Fetch the direction of the conductivity and convert it to a string
-  get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str());
+  get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str(), 1);
   dirString = num2str3(direction);
 
   // Fetch the number of Chebyshev Moments, temperature and number of points
-  get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());	
-  get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str());	
+  get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);	
+  get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str(), 1);	
   default_temperature = false;                // it came from the file, not from set_default_parameters
-  get_hdf5(&NumPoints, &file, (char*)(dirName+"NumPoints").c_str());	
-  get_hdf5(&special, &file, (char*)(dirName+"Special").c_str());	
+  get_hdf5(&NumPoints, &file, (char*)(dirName+"NumPoints").c_str(), 1);	
+  get_hdf5(&special, &file, (char*)(dirName+"Special").c_str(), 1);	
   beta = 1.0/temperature;   // 1/kT, where k is the Boltzmann constant in eV/K
 	
   // Frequency parameters needed to run the simulation

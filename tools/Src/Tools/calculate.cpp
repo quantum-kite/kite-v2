@@ -86,9 +86,9 @@ void choose_simulation_type(char *name, shell_input & variables){
     file = H5::H5File(name, H5F_ACC_RDONLY);
     int precision = 1, dim, complex;
 
-    get_hdf5(&complex, &file, (char *) "/IS_COMPLEX");
-    get_hdf5(&precision,  &file, (char *) "/PRECISION");
-    get_hdf5(&dim,        &file, (char *) "/DIM");
+    get_hdf5(&complex, &file, (char *) "/IS_COMPLEX", 1);
+    get_hdf5(&precision,  &file, (char *) "/PRECISION", 1);
+    get_hdf5(&dim,        &file, (char *) "/DIM", 1);
     debug_message("IS_COMPLEX "); debug_message(complex); debug_message("\n");
     debug_message("precision "); debug_message(precision); debug_message("\n");
     debug_message("dim "); debug_message(dim); debug_message("\n");

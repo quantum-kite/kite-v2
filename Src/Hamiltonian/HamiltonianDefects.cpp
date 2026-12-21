@@ -26,7 +26,7 @@ Defect_Operator<T,D>::Defect_Operator( Hamiltonian<T,D> & h1,  std::string & def
 
   try {
     H5::Exception::dontPrint();
-    get_hdf5<double> ( &p, file, field );    
+    get_hdf5<double> ( &p, file, field , 1);    
   } catch(H5::Exception& e) {
     // Do nothing
     p = 0.;
@@ -66,7 +66,7 @@ Defect_Operator<T,D>::Defect_Operator( Hamiltonian<T,D> & h1,  std::string & def
   
   /* Read Number of nodes and their relative  positions */
   field = defect + std::string("/NumNodes");
-  get_hdf5<unsigned> ( &NumberNodes, file, field );
+  get_hdf5<unsigned> ( &NumberNodes, file, field , 1);
   tmpU.resize(NumberNodes);
   field = defect + std::string("/NodePosition");
   get_hdf5<unsigned> ( tmpU.data(), file, field );
@@ -78,7 +78,7 @@ Defect_Operator<T,D>::Defect_Operator( Hamiltonian<T,D> & h1,  std::string & def
   /* Read Hoppings */
     
   field = defect + std::string("/NumBondDisorder");
-  get_hdf5<int> ( &n, file, field );
+  get_hdf5<int> ( &n, file, field , 1);
     
   tmpI.resize(n);
   hopping.resize(n);
@@ -102,7 +102,7 @@ Defect_Operator<T,D>::Defect_Operator( Hamiltonian<T,D> & h1,  std::string & def
   /* Read local Disorder */
     
   field = defect + std::string("/NumOnsiteDisorder");
-  get_hdf5<int> ( &n, file, field );
+  get_hdf5<int> ( &n, file, field , 1);
   tmpI.resize(n);     
   U.resize(n);
   element.resize(n);

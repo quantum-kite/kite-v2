@@ -28,7 +28,7 @@ void Simulation<T, D>::calc_custom_two()
     Global.calculate_custom_two = false;
     try {
       int dummy_variable;
-      get_hdf5<int>(&dummy_variable, file, tmp);
+      get_hdf5<int>(&dummy_variable, file, tmp, 1);
       Global.calculate_custom_two = true;
     } catch (H5::Exception &e) {
       debug_message("CustomTwo: no need to calculate Custom Two.\n");
@@ -60,18 +60,18 @@ void Simulation<T, D>::calc_custom_two()
         "Custom Two: checking if we need to calculate Custom Two.\n"
       );
       tmp = base_grp + "NumDisorder";
-      get_hdf5<int>(&number_samples, file, tmp);
+      get_hdf5<int>(&number_samples, file, tmp, 1);
       tmp = base_grp + "NumVectors";
-      get_hdf5<int>(&number_vectors, file, tmp);
+      get_hdf5<int>(&number_vectors, file, tmp, 1);
       tmp = base_grp + "NumVelocities";
-      get_hdf5<int>(&number_velocities, file, tmp);
+      get_hdf5<int>(&number_velocities, file, tmp, 1);
 
       std::string path;
       for (unsigned i = 0; i < 2; ++i) {
         const std::string base = base_grp + "Vertex" + std::to_string(i);
         path = base + "/NumCoefficients";
         int number_coefficients;
-        get_hdf5<int>(&number_coefficients, file, path);
+        get_hdf5<int>(&number_coefficients, file, path, 1);
         coefs.at(i).resize(number_coefficients);
         path = base + "/Coefficients";
         get_hdf5<T>(coefs.at(i).data(), file, path);

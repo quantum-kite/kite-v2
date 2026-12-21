@@ -89,7 +89,7 @@ bool arpes<T, DIM>::is_required(){
     bool result = false;
     try{
         H5::Exception::dontPrint();
-        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());									
+        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);									
         result = true;
     } catch(H5::Exception& e){}
   
@@ -256,7 +256,7 @@ bool arpes<T, DIM>::fetch_parameters(){
 
   
    //Fetch the momentum vectors from the hdf file
-  get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str());	
+  get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);	
   get_hdf5(arpes_k_vectors.data(), &file, (char*)"/Calculation/arpes/k_vector");
   
   // Check whether the matrices we're going to retrieve are complex or not

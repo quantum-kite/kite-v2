@@ -42,7 +42,7 @@ void Simulation<T,D>::calc_condopt2(){
   Global.calculate_condopt2 = false;
   try{
     int dummy_variable;
-    get_hdf5<int>(&dummy_variable,  file, (char *)   "/Calculation/conductivity_optical_nonlinear/NumMoments");
+    get_hdf5<int>(&dummy_variable,  file, (char *)   "/Calculation/conductivity_optical_nonlinear/NumMoments", 1);
     Global.calculate_condopt2 = true;
   } catch(H5::Exception& e) {debug_message("Condopt2: no need to calculate Condopt2.\n");}
   file->close();
@@ -65,11 +65,11 @@ if(local_calculate_condopt2){
     H5::H5File * file = new H5::H5File(name, H5F_ACC_RDONLY);
 
     debug_message("Optical conductivity: checking if we need to calculate Condopt.\n");
-    get_hdf5<int>(&direction, file, (char *) "/Calculation/conductivity_optical_nonlinear/Direction");
-    get_hdf5<int>(&NMoments, file, (char *)  "/Calculation/conductivity_optical_nonlinear/NumMoments");
-    get_hdf5<int>(&NRandom, file, (char *)   "/Calculation/conductivity_optical_nonlinear/NumRandoms");
-    get_hdf5<int>(&NDisorder, file, (char *)   "/Calculation/conductivity_optical_nonlinear/NumDisorder");
-    get_hdf5<int>(&special, file, (char *)   "/Calculation/conductivity_optical_nonlinear/Special");
+    get_hdf5<int>(&direction, file, (char *) "/Calculation/conductivity_optical_nonlinear/Direction", 1);
+    get_hdf5<int>(&NMoments, file, (char *)  "/Calculation/conductivity_optical_nonlinear/NumMoments", 1);
+    get_hdf5<int>(&NRandom, file, (char *)   "/Calculation/conductivity_optical_nonlinear/NumRandoms", 1);
+    get_hdf5<int>(&NDisorder, file, (char *)   "/Calculation/conductivity_optical_nonlinear/NumDisorder", 1);
+    get_hdf5<int>(&special, file, (char *)   "/Calculation/conductivity_optical_nonlinear/Special", 1);
 
     file->close();
     delete file;

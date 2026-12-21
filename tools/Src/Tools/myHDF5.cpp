@@ -10,6 +10,8 @@
 #include "ComplexTraits.hpp"
 #include "H5Cpp.h"
 #include "myHDF5.hpp"
+#include <cstdlib>
+#include <iostream>
 
 template<>
 H5::DataType DataTypeFor<int>::value = H5::PredType::NATIVE_INT;
@@ -26,9 +28,30 @@ H5::DataType DataTypeFor<long double>::value = H5::PredType::NATIVE_LDOUBLE;
 
 
 
+
+// Refuse a dataset that does not hold the number of elements the caller asked
+// for. dataset.read() fills the caller's buffer from the file's extent, so a
+// file whose scalar is really a vector writes past it: a truncated download or
+// a file written by a different version of KITE reaches this, and the result is
+// memory corruption, not a diagnostic. expected == 0 means size not stated.
+static void check_dataset_extent(const H5::DataSet & dataset,
+                                 std::size_t expected, const std::string & name) {
+  if(expected == 0) return;
+  const hssize_t npoints = dataset.getSpace().getSimpleExtentNpoints();
+  if(npoints < 0 || static_cast<std::size_t>(npoints) != expected) {
+    std::cerr << "Dataset " << name << " holds " << npoints
+              << " element(s), but this build expects " << expected << ".\n"
+                 "  Reading it would write outside the destination.\n"
+                 "  The file is truncated, or came from a different version of KITE.\n"
+                 "  Aborting.\n" << std::flush;
+    std::_Exit(1);
+  }
+}
+
 template <typename T>
-typename std::enable_if<is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  char * name) {
+typename std::enable_if<is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  char * name, std::size_t expected) {
   H5::DataSet dataset = H5::DataSet(file->openDataSet(name));
+  check_dataset_extent(dataset, expected, name);
   H5::CompType complex_data_type(sizeof(l[0]));
   typedef typename extract_value_type<T>::value_type value_type;
   
@@ -38,14 +61,16 @@ typename std::enable_if<is_tt<std::complex, T>::value, void>::type get_hdf5(T * 
 }
 
 template <typename T>
-typename std::enable_if<!is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  char * name) {
+typename std::enable_if<!is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  char * name, std::size_t expected) {
   H5::DataSet dataset = H5::DataSet(file->openDataSet(name));
+  check_dataset_extent(dataset, expected, name);
   dataset.read(l, DataTypeFor<T>::value);
 }
 
 template <typename T>
-typename std::enable_if<is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  std::string & name) {
+typename std::enable_if<is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  std::string & name, std::size_t expected) {
   H5::DataSet dataset = H5::DataSet(file->openDataSet(name));
+  check_dataset_extent(dataset, expected, name);
   H5::CompType complex_data_type(sizeof(l[0]));
   typedef typename extract_value_type<T>::value_type value_type;
   
@@ -55,8 +80,9 @@ typename std::enable_if<is_tt<std::complex, T>::value, void>::type get_hdf5(T * 
 }
 
 template <typename T>
-typename std::enable_if<!is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  std::string & name) {
+typename std::enable_if<!is_tt<std::complex, T>::value, void>::type get_hdf5(T * l, H5::H5File *  file,  std::string & name, std::size_t expected) {
   H5::DataSet dataset = H5::DataSet(file->openDataSet(name));
+  check_dataset_extent(dataset, expected, name);
   dataset.read(l, DataTypeFor<T>::value);
 }
 
@@ -144,8 +170,8 @@ template struct instantiateHDF<std::complex<float>>;
 template struct instantiateHDF<std::complex<double>>;
 template struct instantiateHDF<std::complex<long double>>;
 
-template void get_hdf5<int>(int*, H5::H5File*, char*);
-template void get_hdf5<unsigned long>(unsigned long*, H5::H5File*, char*);
-template void get_hdf5<float>(float*, H5::H5File*, char*);
-template void get_hdf5<double>(double*, H5::H5File*, char*);
-template void get_hdf5<long double>(long double*, H5::H5File*, char*);
+template void get_hdf5<int>(int*, H5::H5File*, char*, std::size_t);
+template void get_hdf5<unsigned long>(unsigned long*, H5::H5File*, char*, std::size_t);
+template void get_hdf5<float>(float*, H5::H5File*, char*, std::size_t);
+template void get_hdf5<double>(double*, H5::H5File*, char*, std::size_t);
+template void get_hdf5<long double>(long double*, H5::H5File*, char*, std::size_t);

@@ -29,7 +29,7 @@ void Simulation<T, D>::calc_custom_ss_two()
     Global.calculate_custom_ss_two = false;
     try {
       int dummy_variable;
-      get_hdf5<int>(&dummy_variable, file, tmp);
+      get_hdf5<int>(&dummy_variable, file, tmp, 1);
       Global.calculate_custom_ss_two = true;
     } catch (H5::Exception &e) {
       debug_message(
@@ -65,13 +65,13 @@ void Simulation<T, D>::calc_custom_ss_two()
         "Two.\n"
       );
       tmp = base_grp + "NumDisorder";
-      get_hdf5<unsigned>(&number_samples, file, tmp);
+      get_hdf5<unsigned>(&number_samples, file, tmp, 1);
       tmp = base_grp + "NumVectors";
-      get_hdf5<unsigned>(&number_vectors, file, tmp);
+      get_hdf5<unsigned>(&number_vectors, file, tmp, 1);
       tmp = base_grp + "Gamma";
-      get_hdf5<value_type>(&gamma, file, tmp);
+      get_hdf5<value_type>(&gamma, file, tmp, 1);
       tmp = base_grp + "Sigma";
-      get_hdf5<value_type>(&sigma, file, tmp);
+      get_hdf5<value_type>(&sigma, file, tmp, 1);
       tmp = base_grp + "Energies";
       H5::DataSet dataset = file->openDataSet(tmp);
       H5::DataSpace dataspace = dataset.getSpace();
@@ -85,7 +85,7 @@ void Simulation<T, D>::calc_custom_ss_two()
         const std::string base = base_grp + "Vertex" + std::to_string(i);
         path = base + "/NumCoefficients";
         int number_coefficients;
-        get_hdf5<int>(&number_coefficients, file, path);
+        get_hdf5<int>(&number_coefficients, file, path, 1);
         coefs.at(i).resize(number_coefficients);
         path = base + "/Coefficients";
         get_hdf5<T>(coefs.at(i).data(), file, path);
@@ -135,9 +135,9 @@ void Simulation<T, D>::custom_ss_two(
     {
       H5::H5File file(name, H5F_ACC_RDONLY);
       std::string path = "/EnergyScale";
-      get_hdf5<value_type>(&energy_scale, &file, path);
+      get_hdf5<value_type>(&energy_scale, &file, path, 1);
       path = "/EnergyShift";
-      get_hdf5<value_type>(&energy_shift, &file, path);
+      get_hdf5<value_type>(&energy_shift, &file, path, 1);
       file.close();
     }
 #pragma omp barrier

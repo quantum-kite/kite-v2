@@ -78,7 +78,7 @@ bool ldosmap<T, DIM>::is_required(){
 
     bool result = false;
     try{
-        get_hdf5(&NumVectors, &file, (char*)"/Calculation/ldos_map/NumVectors");
+        get_hdf5(&NumVectors, &file, (char*)"/Calculation/ldos_map/NumVectors", 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -124,10 +124,10 @@ bool ldosmap<T, DIM>::fetch_parameters(){
 
     std::string dirName = "/Calculation/ldos_map/";
 
-    get_hdf5(&NumVectors, &file, (char*)(dirName+"NumVectors").c_str());
-    get_hdf5(&Coef_ID,    &file, (char*)(dirName+"Coef_ID").c_str());
-    get_hdf5(&Energy,     &file, (char*)(dirName+"Energy").c_str());
-    get_hdf5(&Sigma,      &file, (char*)(dirName+"Sigma").c_str());
+    get_hdf5(&NumVectors, &file, (char*)(dirName+"NumVectors").c_str(), 1);
+    get_hdf5(&Coef_ID,    &file, (char*)(dirName+"Coef_ID").c_str(), 1);
+    get_hdf5(&Energy,     &file, (char*)(dirName+"Energy").c_str(), 1);
+    get_hdf5(&Sigma,      &file, (char*)(dirName+"Sigma").c_str(), 1);
 
     Orb = systemInfo->num_orbitals;
     Nt = 1;
