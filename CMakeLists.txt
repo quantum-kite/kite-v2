@@ -83,7 +83,21 @@ else()
     "On conda: conda install -c conda-forge fftw.")
 endif()
 
-set (CORRECT_CODING_FLAGS "")
+# Warnings are on, but not fatal. Turning -Wall -Wextra on for the first time
+# reported about 820 warnings in this tree, the great majority of them
+# -Wunused-parameter in generic code, so -Werror would stop the build on noise.
+# The classes below are promoted to errors instead: each one is a defect, not a
+# style opinion, and each was found here by turning warnings on -- nine arrays
+# allocated with new[] and freed with scalar delete, and a member read before
+# its constructor had run.
+#
+# Note the floor: of the nine mismatched frees, the compiler could prove four.
+# A clean build does not mean there are none.
+set (CORRECT_CODING_FLAGS "-Wall -Wextra \
+  -Werror=mismatched-new-delete \
+  -Werror=uninitialized \
+  -Werror=return-type \
+  -Werror=sizeof-pointer-memaccess")
 find_package(OpenMP)
 MESSAGE(STATUS "OPENMP:  ${OPENMP_FOUND}")
 

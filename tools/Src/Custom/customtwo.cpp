@@ -17,6 +17,7 @@
 
 #include "../Tools/parse_input.hpp"
 #include "../Tools/systemInfo.hpp"
+#include <cstdlib>
 #include "customtwo.hpp"
 #include "../Tools/functions.hpp"
 
@@ -138,11 +139,23 @@ bool customtwo<T, DIM>::fetch_parameters(){
         default_temp = false;
     } catch(H5::Exception& e){}
 
+    if(NumMoments <= 0){
+        std::cerr << "CustomTwo: NumMoments is " << NumMoments
+                  << ", which cannot size a moment matrix.\n"
+                     "  The file does not agree with itself. Aborting.\n" << std::flush;
+        std::_Exit(1);
+    }
+
     bool result = false;
     std::string MatrixName = dirName + "Gamma";
     try{
         Gamma = Eigen::Array<std::complex<T>,-1,-1>::Zero(NumMoments, NumMoments);
-        get_hdf5(Gamma.data(), &file, (char*)MatrixName.c_str());
+        // Say the size: NumMoments comes from the vertex groups and Gamma from
+        // its own dataset, so a file written by a different version can disagree
+        // with itself. Unchecked, that read ran past Gamma and reported success
+        // with numbers wrong by more than their own magnitude.
+        get_hdf5(Gamma.data(), &file, (char*)MatrixName.c_str(),
+                 std::size_t(NumMoments) * std::size_t(NumMoments));
         result = true;
     } catch(H5::Exception& e) {debug_message("CustomTwo: There is no Gamma matrix.\n");}
 
