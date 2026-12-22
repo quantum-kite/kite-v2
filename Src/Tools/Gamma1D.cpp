@@ -51,6 +51,15 @@ void Simulation<T,D>::Gamma1D(int NRandomV, int NDisorder, int N_moments,
 	/* Note: Still need to include in Gamma2D and Gamma3D */
 	h.generate_twists(); // Generates Random or fixed boundaries	
 	kpm0.initiate_vector();   // original random vector
+	// Velocity() reads its source from kpm0, so kpm0's halo must be current
+	// before the call -- exactly as Gamma2D.cpp and Gamma3D.cpp do it. Without
+	// this, every bond whose column index lands in the halo multiplied a zero,
+	// dropping one term per bond leaving the non-ghost region and biasing Lambda
+	// low by an O(1/L) surface term. Unconditional, not inside the indices test:
+	// Exchange_Boundaries carries omp barriers, so a conditional call would be a
+	// divergent-barrier hazard. The kpm1 exchange below stays -- it is what the
+	// empty-indices (DOS) branch starts its recursion from.
+	kpm0.Exchange_Boundaries();
 	kpm1.initiate_phases();   //Initiates the Hopping Phases in KPM1
 	
 	kpm1.set_index(0);

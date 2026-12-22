@@ -142,6 +142,13 @@ void Simulation<T,D>::Gamma2D(int NRandomV, int NDisorder, std::vector<int> N_mo
       average++;
     }
   } 
+  // Load-bearing, and not only here. SimulationRankTwo.cpp accumulates the
+  // transpose of this array and does NOT pre-multiply by factor; the two then
+  // go through the same projection, which maps an adjoint to factor times
+  // itself. The two compensate exactly, which is why custom_two and
+  // conductivity_dc agree for both parities. Drop this line, or stop taking the
+  // transpose there, and every odd-velocity custom_two silently flips sign --
+  // no shipped example has an odd count, so nothing would catch it.
   gamma = gamma*factor;
   
   store_gamma(&gamma, N_moments, indices, name_dataset);
