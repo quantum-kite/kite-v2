@@ -120,7 +120,9 @@ def main(t=1.0, magnetic_field=373.0, disorder_w=0.05,
 
     # for generating the desired output from the generated HDF5-file, run
     # ../build/KITEx dccond_graphene_magnetic_field-output.h5
-    # ../build/KITE-tools dccond_graphene_magnetic_field-output.h5 --DOS --CondDC -F -4 4 400
+    # ../build/KITE-tools dccond_graphene_magnetic_field-output.h5 --DOS --CondDC -F -4 4 400 -E 1025
+    # -E sets the Kubo-Bastin energy integration grid; the default 513 is too coarse for
+    # num_moments=512 and offsets the whole Hall curve. Keep it above 2 * num_moments.
 
     return output_file
 
