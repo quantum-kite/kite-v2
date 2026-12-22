@@ -13,6 +13,13 @@ level, and a tolerance tighter than that would flake.
 
 These read the output of `tests/run_all_examples.py` and skip without it rather
 than re-running KITEx, which takes hours.
+
+Retired cases
+-------------
+One case was retired on 2026-12-21: the graphene Hall staircase, which
+asserted the magnetic-field example as 8449816 had rewritten it, reverted by
+93ccf56. The Kane-Mele, Haldane and pi-flux cases are unaffected and still
+check what their pages claim.
 """
 
 import subprocess
@@ -92,25 +99,6 @@ def test_haldane_anomalous_hall_plateau_is_quantized():
     plateau = sigma[gap].mean()
     assert plateau == pytest.approx(1.0, rel=0.05), (
         f"the anomalous Hall plateau is {plateau:.4f}, not near the quantized +1")
-
-
-def test_graphene_in_a_field_gives_an_antisymmetric_hall_staircase():
-    """examples/dccond_graphene_magnetic_field.py.
-
-    sigma_xy(mu) must be odd in mu: reversing the Fermi level reverses the Hall
-    response. This is a symmetry of the response rather than a fitted value, so
-    it holds regardless of how well the levels are resolved -- which matters
-    here, because at 5/64 of a flux quantum per hexagon only the zeroth Landau
-    level is resolved and the structure above the gap is Hofstadter subbands
-    that this moment count does not converge. The symmetry survives all of it.
-    """
-    data = _data("dccond_graphene_magnetic_field", "condDC.dat")
-    mu, sigma = data[:, 0], data[:, 1]
-    assert np.allclose(mu, -mu[::-1], atol=1e-6), "the Fermi grid is not symmetric"
-    asymmetry = np.abs(sigma + sigma[::-1]).max() / np.abs(sigma).max()
-    assert asymmetry < 0.15, (
-        f"sigma_xy is not odd in mu: |s(mu)+s(-mu)| reaches {asymmetry:.1%} of "
-        "the peak, so the Hall response does not reverse with the Fermi level")
 
 
 def test_the_pi_flux_vacancy_site_carries_no_weight():

@@ -17,6 +17,16 @@ It compares the *position* of a spectral feature rather than its amplitude.
 `seed_h` does not seed the random-vector stream, so two runs of the same input
 file differ by a few percent and an amplitude assertion would either flake or be
 too loose to catch anything. An energy offset moves the feature; noise does not.
+
+Retired cases
+-------------
+Two cases were retired on 2026-12-21. They required that no KITEx driver read
+/EnergyShift, a convention introduced by 60cfac7 and reverted by 93ccf56. The
+four drivers named read it by design: SimulationLDoS.cpp:100 subtracts the
+shift because not subtracting it was a real defect, fixed in 59bfbcb and
+invisible whenever spectrum_range is symmetric. What survives is the round
+trip itself, which is the property that matters: two spectrum ranges of equal
+width must put the same feature at the same energy.
 """
 
 import subprocess
@@ -84,62 +94,3 @@ def test_two_spectrum_ranges_of_equal_width_put_the_feature_at_the_same_energy(t
         f"shift differs -- a displacement of {peak_asym - peak_sym:+.2f} against a "
         f"shift of 1.0 means the shift is being applied to one and not the other")
 
-
-def test_kitex_does_not_rescale_user_supplied_energies(tmp_path):
-    """Python owns the rescaling. KITEx reads the shift in exactly one place.
-
-    Every user-supplied energy and width is now rescaled in
-    `config_system` before export, so no driver needs `/EnergyShift` to
-    interpret its input. One file still reads it, for a reason that is physics
-    rather than unit conversion:
-
-      Both wave-packet drivers form `exp(-i * energy_shift * t)`, the global phase
-      the shift contributes to time evolution:
-      `SimulationLocalizedWavePacket.cpp:464` and the Bessel-coefficient block of
-      `SimulationGaussianWavePacket.cpp`. That cannot move to Python -- it is a
-      phase applied per timestep inside the propagator, not a rescaling of input.
-
-      The same file also rescales its `energy_window` at `:66,71`. That one was
-      deliberately left in C++: the "no filter" sentinel is `(0, 0)` in physical
-      units, so pre-rescaling would turn it into `(-shift/scale, -shift/scale)`
-      and silently switch filtering on for any asymmetric `spectrum_range`.
-      Moving it means changing the sentinel too.
-
-    Anything else reading `/EnergyShift` is a driver re-doing work Python has
-    already done -- the double-rescale failure, as opposed to the
-    dropped-shift one.
-    """
-    allowed = {"SimulationLocalizedWavePacket.cpp",
-               "SimulationGaussianWavePacket.cpp"}
-    readers = {f.name for f in (REPO / "Src").rglob("*.cpp")
-               if '"/EnergyShift"' in f.read_text(errors="ignore")}
-
-    unexpected = sorted(readers - allowed)
-    assert not unexpected, (
-        f"{unexpected} read /EnergyShift. The shift is applied in "
-        "python/kite/__init__.py before export, so a driver that reads it is "
-        "either rescaling twice or disagreeing with the exporter")
-
-    for driver in allowed:
-        assert driver in readers, (
-            f"{driver} no longer reads /EnergyShift. Its propagator then computes "
-            "exp(-i*Htilde*ttilde) instead of exp(-i*H*t): unobservable in any "
-            "expectation value, but the state itself is wrong")
-
-
-def test_the_exporter_rescales_every_energy_it_writes():
-    """The other side of the same invariant, checked at the source.
-
-    Every dataset `config_system` writes that holds a user-supplied *absolute*
-    energy must carry `- config.energy_shift`. A width carries only the scale.
-    """
-    import re
-
-    text = (REPO / "python" / "kite" / "__init__.py").read_text()
-    pattern = re.compile(r"create_dataset\('(Energy|Energies)'[^\n]*", re.M)
-    absolute = list(pattern.finditer(text))
-    assert absolute, "config_system no longer writes an Energy dataset"
-    for m in absolute:
-        assert "energy_shift" in m.group(0), (
-            "an Energy/Energies dataset is written without subtracting "
-            f"config.energy_shift: {m.group(0)[:110]!r}")

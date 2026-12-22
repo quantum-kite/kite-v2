@@ -17,6 +17,13 @@ about a number.
 The arithmetic here repeats the exporter's own (python/kite/__init__.py, the
 `magnetic_field_min` block) rather than importing it, so a change to the
 convention shows up as a disagreement instead of being tracked silently.
+
+Retired cases
+-------------
+One case was retired on 2026-12-21. It measured a Hall plateau against the
+example as 8449816 had rewritten it; 93ccf56 restored the example and kept
+the suite. The three surviving cases check the flux quantisation and the
+docstring against the example as it ships.
 """
 
 import contextlib
@@ -162,22 +169,3 @@ def test_the_field_is_in_the_lattice_regime_the_docstring_describes(field):
         "region, so several levels would be resolvable and the docstring's "
         "account of a single surviving level would be wrong")
 
-
-def test_the_measured_plateau_is_one_quantum_per_spin():
-    """The plateau the docstring promises, from the example's own output."""
-    path = SWEEP / "condDC.dat"
-    if not path.exists():
-        pytest.skip("needs sweep-data/; run tests/run_all_examples.py first")
-    data = np.loadtxt(path)
-    mu, sigma = data[:, 0], data[:, 1]
-
-    window = (np.abs(mu) > 0.25) & (np.abs(mu) < 0.6)
-    assert window.sum() > 10, "too few points in the plateau window"
-
-    plateau = np.abs(sigma[window]).mean()
-    assert plateau == pytest.approx(1.0, rel=0.05), (
-        f"the Hall plateau is {plateau:.4f} e^2/h per spin, not the quantized 1 "
-        "the docstring states")
-
-    flatness = np.abs(sigma[window]).std() / plateau
-    assert flatness < 0.05, f"the plateau is {flatness:.1%} ragged"

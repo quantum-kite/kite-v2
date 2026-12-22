@@ -231,27 +231,6 @@ def main(selection=None):
         make_figure_dos(file_data=dos_data, title="DOS Graphene",
                         file_out=dos_figure)
 
-    if 6 in selection:
-        # Example 6: ldos_graphene.py
-        print_command("======= Example 6: LDOS for graphene                             =========")
-        import ldos_graphene as example
-        print_command("- - - -            Making the configuration file                 - - - - -")
-        hdf5_file = example.main()
-        pre_file_name = hdf5_file.replace("-output.h5", "")
-        run_calculation(hdf5_file)
-        run_tools(hdf5_file)
-        # ldos_graphene.py itself is native kite (kite.lattice/kite.repository), not
-        # pybinding -- this driver used to import the equivalent lattice from
-        # pybinding.repository.graphene, which was a leftover inconsistency. Use the
-        # verified kite.repository port instead (exact port of the same lattice).
-        from kite import repository
-        lattice = repository.graphene.monolayer
-        for energy in np.linspace(-1, 1, 101):
-            print_command("Making a figure for LDOS at energy {energy:.6f}".format(energy=energy))
-            ldos_data = "{0}.dat".format(pre_file_name)
-            terminal("mv ldos{energy:.6f}.dat ldos-{energy:.6f}{data}".format(energy=energy, data=ldos_data))
-            example.analyze_results("ldos-{energy:.6f}{data}".format(energy=energy, data=ldos_data), lattice())
-
     if 7 in selection:
         # Example 7: dos_cubic_lattice_twisted_bc.py
         print_command("======= Example 7: DOS for a cubic lattice                       =========")

@@ -64,7 +64,6 @@ These are pure-KITE scripts (using `kite.lattice.Lattice`, `python/kite/lattice.
 
 | Script | What it demonstrates |
 | --- | --- |
-| `ldos_graphene.py` | Local density of states of graphene around a near-decoupled resonant impurity (a site with its 3 nearest-neighbor hoppings zeroed out and a strong onsite potential shift) — maps the resulting sublattice-polarized impurity-resonance LDOS pattern on a 10x10-unit-cell grid around the defect. |
 | `arpes_bilayer.py` | One-particle spectral function (ARPES-like) of bilayer graphene with Rashba spin-orbit coupling, with uniform on-site disorder applied identically across all 8 sublattices. See [Disorder: adding the same disorder to several sublattices at once][disorder-list-shortcut] for how this script's disorder setup can be simplified. |
 | `arpes_cubic.py` | One-particle spectral function of a simple cubic lattice with on-site disorder. |
 | `arpes_tmd.py` | One-particle spectral function of a monolayer transition-metal dichalcogenide (3-band `dz2`/`dxy`/`dx2-y2` model), built from `kite.repository.group6_tmd.monolayer_3band()`. See the [in-depth Spectral Function write-up][spectral-function-example]. |
