@@ -8,9 +8,12 @@ and no test at all. Both are gone.
 
 What this pins is structural: every directory the driver runs has a `test.py`,
 that `test.py` can print both verdicts, and `test.sh`'s quick path actually
-calls it. It does not check that the assertion is *meaningful* -- several
-comparisons are still against arrays that are identically zero under
-`SEED=ones`, which is recorded separately and left to a later pass.
+calls it. Whether a comparison is *meaningful* is the companion question, and
+`legacy_zero_reference_regression.py` answers it: `test006` no longer runs with
+the uniform probe that made three of its four comparisons zero on both sides,
+the one reference that is genuinely zero is asserted to be zero with the reason
+it is, the rest are pinned as load-bearing, and a new zero-against-zero
+comparison cannot appear unannounced.
 """
 
 import re
