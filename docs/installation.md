@@ -244,16 +244,11 @@ deprecation warnings (safe to ignore, as noted in Section 3).
 
 !!! note "Linux/macOS only — see [Docker][docker_section] on Windows"
 
-    This route sidesteps the dependency-hunting that a package manager involves (compiler/HDF5
-    ABI mismatches, hunting down FFTW3's three separate precision packages, Eigen version drift), and is
-    the recommended starting point if you want to avoid those. It's CI-verified end-to-end on both
-    `ubuntu-latest` and `macos-latest`. A native (non-Docker) Windows/MSVC build is not supported — MSVC
-    rejects several constructs this codebase relies on (`M_PI`, the `and`/`or`/`not` word-operators, an
-    unsigned OpenMP loop index, an `Eigen::Map` overload that only resolves on LP64 platforms) that would
-    need real portability work across ~20 files to fix, and that work has been deliberately deprioritized
-    in favor of [Docker][docker_section], which runs unmodified on Windows via Docker Desktop's WSL2
-    backend. If you hit a problem on Linux/macOS with the sequence below, please report it so it can be
-    tracked down.
+    This route sidesteps the dependency-hunting a package manager involves — compiler/HDF5 ABI
+    mismatches, FFTW3's three separate precision packages, Eigen version drift — and is CI-verified
+    on both `ubuntu-latest` and `macos-latest`. A native Windows build is not supported; use
+    [Docker][docker_section], which runs unmodified there. If the sequence below fails on
+    Linux or macOS, please report it.
 
 #### 2.4.1 Installing conda itself
 
@@ -277,10 +272,8 @@ and open a new terminal window.
 
 **If you use MacPorts:**
 
-MacPorts does not package conda/miniforge (`#!bash port search miniforge` returns no match) — there's
-no MacPorts-specific install path. Use the official installer script instead, which is
-package-manager-agnostic and installs into its own prefix (`#!bash ~/miniforge3` by default), entirely
-separate from MacPorts' `#!bash /opt/local`:
+MacPorts does not package miniforge. Use the official installer, which installs into its own
+prefix (`#!bash ~/miniforge3`), separate from `#!bash /opt/local`:
 
 ``` bash
 curl -L -O "https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-$(uname)-$(uname -m).sh"
@@ -294,27 +287,14 @@ if you'd rather activate manually each session — if you decline, run
 
 #### 2.4.2 Does this conflict with an existing MacPorts/Homebrew install?
 
-No, in practice — verified directly on a machine with MacPorts' own `#!bash gcc14`, `#!bash hdf5`, and
-`#!bash fftw` already installed and active. Two things make conda's copies win without any manual PATH
-surgery:
+No. `#!bash environment.yml` brings conda's own compiler, which sets `#!bash CC`/`#!bash CXX` on
+activation, and the `#!bash -DCMAKE_PREFIX_PATH=$CONDA_PREFIX` below points CMake at the active
+environment first — so conda's HDF5 and FFTW3 win over any other copy without PATH surgery.
+Verified on a machine with MacPorts' `#!bash gcc14`, `#!bash hdf5` and `#!bash fftw` installed.
 
-1. conda-forge's `#!bash cxx-compiler`/`#!bash c-compiler` packages (already in this project's
-   `#!bash environment.yml`) set the `#!bash CC`/`#!bash CXX` environment variables directly to conda's own
-   compiler when you activate the environment — CMake and `#!bash make` pick those up ahead of any
-   plain `#!bash gcc`/`#!bash g++` found via `#!bash PATH`, so a MacPorts- or Homebrew-installed compiler
-   never gets used by accident.
-2. The `#!bash cmake -DCMAKE_PREFIX_PATH=$CONDA_PREFIX ..` step below explicitly points CMake's
-   `#!bash find_package`/`#!bash find_library` at the active conda environment first, so it finds conda's
-   HDF5/FFTW3 even when MacPorts or Homebrew have their own separate copies installed.
-
-Confirmed by configuring KITE with conda active on a machine that also has MacPorts' `#!bash gcc14`+`#!bash hdf5`+`#!bash fftw`
-installed: CMake reported `#!bash Found HDF5` (version 2.1.0, from `#!bash .../miniforge3/envs/kite/...`),
-`#!bash Found FFTW3`, and a Clang 19 compiler — all from the conda environment, none from MacPorts.
-
-The one thing actually worth double-checking (this *is* a real, easy-to-hit gotcha, unlike the imagined PATH
-conflict above): if you declined `#!bash conda init`, you must re-run `#!bash source ~/miniforge3/bin/activate kite`
-in **every new terminal window** before building — otherwise `#!bash conda`/`#!bash cmake`/`#!bash pip` silently
-fall back to whatever your system or MacPorts/Homebrew already provides, with no obvious error. Verify with:
+The real gotcha is a different one: if you declined `#!bash conda init`, you must run
+`#!bash source ~/miniforge3/bin/activate kite` in **every new terminal**, or the build silently
+falls back to your system tools. Check with:
 
 ``` bash
 which cmake        # should be .../miniforge3/envs/kite/bin/cmake
@@ -367,15 +347,13 @@ If these commands have run successfully, you will now find [KITEx][kitex] and [K
 
 ### 3.1 Other build files in the repository
 
-**CMake, above, is the route to use** — on its own, or through
-[conda][conda_section] or [Docker][docker_section], both of which drive it. It is what the CI builds, and
-the only one that finds HDF5, FFTW3 and OpenMP for you.
+**Use CMake, above** — on its own, or through [conda][conda_section] or
+[Docker][docker_section], both of which drive it. It is the only route that finds HDF5, FFTW3 and
+OpenMP for you.
 
-The repository also contains a `#!bash makefile` and a `#!bash compile_script.sh`. They are kept for
-existing users and are not maintained: neither discovers dependencies, both hardcode a compiler, and
-`#!bash compile_script.sh` exits 0 even when every compilation failed. They build the same KITE — the
-difference is only how much you have to supply yourself. If you are already using one, keep going; if you
-are reading this to decide, use CMake.
+The repository also carries a `#!bash makefile` and a `#!bash compile_script.sh`, kept for existing
+users and unmaintained: neither discovers dependencies, both hardcode a compiler, and
+`#!bash compile_script.sh` exits 0 even when every compilation failed. Prefer CMake.
 
 
 ## 4. Test KITE
@@ -452,36 +430,12 @@ the driver says so out loud rather than passing over them. Each test is invoked 
 environment of [Section 2][get_dependencies] has to be active; the driver checks for that before it runs
 anything.
 
-### 4.2 What the continuous integration actually covers
+### 4.2 What continuous integration covers
 
-Stated plainly, because promising cover that is not there is worse than promising none. Every push and pull
-request runs:
-
-| Job | What it does |
-|---|---|
-| `#!bash check-docs` | `#!bash zensical build --strict` — rebuilds the site and turns any build warning, such as a page missing from the navigation or a relative link to a file that does not exist, into a failure |
-| `#!bash build-and-test` | Configures and builds via the conda route of [Section 2.4][conda_section] on **both** `#!bash ubuntu-latest` and `#!bash macos-latest`, runs a smoke test that generates a config and runs KITEx, then five regression scripts |
-| `#!bash build-and-test-homebrew` | The same build on `#!bash macos-latest` through the Homebrew route of [Section 2.2][homebrew_section], with HDF5 built from source against C++17 |
-| `#!bash build-and-test-apt` | The same build on `#!bash ubuntu-latest` through the `#!bash apt` route of [Section 2.1][ubuntu_section], installing the dependencies exactly as that section writes them |
-| `#!bash legacy-regression` | Builds the binaries, then runs `#!bash tests/start_tests.sh` — 23 directories that each generate an HDF5 file, run KITEx (and KITE-tools where it applies) and compare the result against a checked-in reference |
-| `#!bash docker-build` | Builds the image of [Section 6][docker_section], which carries its own smoke test |
-
-So CI verifies that KITE **builds and runs** on two operating systems by four routes, that the
-documentation site builds without a warning, that five specific regressions hold, and — through
-`#!bash legacy-regression` — that 23 per-directory comparisons still match their references. It does
-**not** run the rest of `#!bash tests/`. The breadth of the `#!bash tests/` directory is available to you
-locally, as above; it is not what the green check mark on a pull request means.
-
-Two routes are not in that list. [MacPorts][macports_recipe] has no job — it is verified by hand — and
-`#!bash docker-build` builds the image without running it on Windows. Following either is a reason to
-run [the suite][verification_suite] yourself after building, not a reason to expect trouble.
-
-One gap is worth naming, because the strict build looks as though it would cover it. A reference-style
-link — the two-bracket form, where the second bracket carries a label defined elsewhere on the page — is
-**not** checked: if the label is never defined, that is not a build warning. The page renders the
-literal bracketed text and the build still succeeds.
-`#!bash tests/documentation_links_regression.py` is what catches those, and it is not one of the five
-scripts CI runs.
+Every push builds KITE on Linux and macOS by each of the routes above, rebuilds this site, and
+runs a subset of the regression directories. It does **not** run the whole of `#!bash tests/`,
+so a green check mark on a pull request is not a statement about the full suite — run it
+yourself, as in [Section 4.1][verification_suite], after building.
 
 ## 5. Common issues
 

@@ -8,6 +8,45 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- Three of the four comparisons in the second-order optical conductivity regression
+  asserted nothing. The directory ran with the uniform probe, and on a honeycomb the
+  three nearest-neighbour bond vectors sum to zero, so the velocity operator annihilates
+  that probe and every quantity built from it collapsed — zero against zero, passing
+  whatever KITE produced. It now runs seeded, and two of the three carry their real
+  values. The third is a true zero, for a different and now recorded reason, and is
+  asserted as one. The directory's tolerance was also absolute where the data is float32:
+  it sat exactly on the run-to-run floor, so the verdict depended on which run you got.
+  It is relative now, with an absolute floor for the array that is genuinely zero.
+
+- The diamagnetic term of the optical conductivity was biased low by a boundary effect.
+  `#!cpp Velocity()` reads its source vector's halo, but the one-vertex driver exchanged
+  the halo of the *destination* instead and never of the source — alone among the three,
+  since the two- and three-vertex drivers both do it correctly. Every hopping whose far
+  end lay outside the local domain therefore multiplied a zero, dropping one term per
+  bond leaving the non-ghost region. The deficit was an exact count of those bonds, so it
+  behaved as a surface term: 4.6% on a 64x64 lattice over four domains, 1.2% at 128x128.
+  It affected `#!python conductivity_optical`'s `#!bash Lambda` and
+  `#!python conductivity_optical_nonlinear`'s `#!bash Gamma0`; the DC conductivity goes
+  through a different driver and was never affected. On the clean graphene fixture
+  `#!bash Lambda_0` now reads -0.483870950 against an exact -0.48387096, where it used to
+  be 4.6% short. Two stored references encoded the old numbers and have been regenerated.
+
+- A vertex written with several direction indices in one token counted as one velocity
+  operator instead of several. `#!python "vxy"` is the double commutator [[H, x], y] and
+  the C++ counts it as two, but the Python counted tokens rather than indices, so a
+  vertex built that way recorded the wrong parity. The parity decides whether the
+  physically meaningful part of the trace is the real or the imaginary one, so an odd
+  count misread as even kept the wrong half.
+
+- `#!python custom_one_local` kept the wrong half of its moments for a velocity-carrying
+  vertex. The velocity count was never written to the file for the local variants, so the
+  reader always took the real part. For a vertex built from an odd number of velocity
+  commutators — anti-Hermitian, since KITE's raw `#!python "v"` is a commutator with no
+  factor of i — the real part is the commutator rather than the anticommutator, and such a
+  vertex passed through the projection intact instead of being handled. The count is now
+  written and used, as it already was for `#!python custom_one`. Files written before this
+  carry no such dataset and are read exactly as before.
+
 - A malformed input file is refused instead of corrupting memory. The HDF5 reader filled
   the caller's buffer from whatever extent the file declared, never comparing it against
   the destination, so a file whose scalar was really a vector — a truncated download, or
@@ -250,6 +289,20 @@ All notable changes to KITE are recorded here. The format follows
   it actually claims about the route you are about to follow.
 
 ### Changed
+
+- The installation page is shorter. The continuous-integration job matrix, which is not
+  something a reader installing KITE acts on, is replaced by the one sentence that is: it
+  does not run the whole test suite, so run it yourself. The conda section no longer
+  explains at length why it does not clash with Homebrew or MacPorts, keeping the check
+  that actually catches the mistake.
+
+- The documentation site no longer loads Mermaid. No page contains a Mermaid diagram, so
+  a 2017 copy of the library was being fetched from a third-party CDN, without an
+  integrity hash, on every page, and never called.
+
+- `#!python spectrum_range` is written correctly on the optimization page. The page gave
+  the window as the midpoint plus or minus half the energy scale, while the code takes the
+  scale to be the half-width, so the two disagreed by a factor of two.
 
 - `#!bash pytest tests/` collects the whole suite. There was no pytest configuration, so
   collection fell back to the default `#!bash test_*.py` glob, which almost no file here

@@ -24,6 +24,10 @@ import numpy as np
 from scipy.integrate import simpson
 
 
+# The Chebyshev weights below read as 2/(1 + delta_m0), where KITE-tools'
+# own fill.cpp writes 1/(1 + delta_m0). That is not a factor-of-two
+# disagreement: KITE-tools carries the missing 2 inside green()/dgreen() in
+# tools/Src/Tools/functions.cpp. The two conventions coincide.
 def green_coef(m, z):
     sqrt_1_z2 = np.sqrt(1.0 - z**2, dtype=complex)
     alpha = z - 1j * sqrt_1_z2

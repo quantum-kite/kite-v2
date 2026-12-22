@@ -12,7 +12,7 @@ to all the non-periodic terms that realize disordered potentials, specific bound
 complex structural defects and external magnetic fields.
 
 Any finite-dimensional SPH has a bounded real-valued spectrum which must be shifted and rescaled to suitably fit within $[-1,1]$, the convergence interval of the method. This conversion is performed internally by KITE, which transforms $H\to\mathcal{H}=(H\!-\!\varepsilon_{0})/\delta\varepsilon$ and rescales all energy variables by $\delta\varepsilon$.
-This step requires an early (over)estimation of $H$'s spectral bandwidth, which can be set manually (using [`#!python spectrum_range`][configuration-spectrum_range] = $[\,\varepsilon_{0}\!-\!\delta\varepsilon/2$,$\,\varepsilon_{0}\!+\!\delta\varepsilon/2]$ in [`#!python kite.Configuration()`][configuration]), or be automatically done by KITE upon generation of the hdf5 configuration file. At this stage, the user must also specify:
+This step requires an early (over)estimation of $H$'s spectral bandwidth, which can be set manually (using [`#!python spectrum_range`][configuration-spectrum_range] = $[\,\varepsilon_{0}\!-\!\delta\varepsilon$,$\,\varepsilon_{0}\!+\!\delta\varepsilon]$ in [`#!python kite.Configuration()`][configuration]), or be automatically done by KITE upon generation of the hdf5 configuration file. At this stage, the user must also specify:
 
 1. The dimensions of the simulated lattice, `#!python length=[lx,ly,(lz)]`;
 2. The number of subdivisions for parallelization of the matrix-vector operation, `#!python divisions=[nx,ny,(nz)]`,

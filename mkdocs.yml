@@ -144,7 +144,11 @@ extra_javascript:
   # already pre-transpiled and needs no such polyfill on any currently
   # supported browser.
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
-  - https://unpkg.com/mermaid@7.1.2/dist/mermaid.min.js
+  # mermaid@7.1.2 was removed here. No page in docs/ contains a Mermaid
+  # diagram, so it was fetched on every page and never called: dead weight,
+  # and a 2017 third-party script pulled at run time from a CDN without a
+  # subresource-integrity hash. Add it back, pinned and with an integrity
+  # attribute, if a page ever needs a Mermaid diagram.
 
 # Extensions
 markdown_extensions:
