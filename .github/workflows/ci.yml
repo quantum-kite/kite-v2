@@ -134,6 +134,15 @@ jobs:
         shell: bash -el {0}
         run: python tests/hamiltonian_k_convention_regression.py
 
+      # The suite itself: 1300-odd tests, including the static half of the
+      # example sweep. Named steps above predate this and are kept because a
+      # red mark on one is attributable on sight; this step is what guards
+      # everything nobody thought to name. No -k filter -- a filter here is
+      # how a test stops running without anyone deciding that it should.
+      - name: Test suite
+        shell: bash -el {0}
+        run: pytest tests/
+
       # tests/start_tests.sh now runs in its own job, legacy-regression below.
       # It is kept out of this one so that a numerical regression is
       # attributable on sight, rather than mixed into a job that also builds,
@@ -279,3 +288,35 @@ jobs:
           cd examples
           python dos_graphene.py
           ../build/KITEx graphene_lattice-output.h5
+
+  # The behavioural half of the example sweep: every example through KITEx and
+  # KITE-tools, with the output scanned for non-finite values. Its own job
+  # because it is roughly forty minutes, and deliberately unfiltered -- a
+  # diverged example once survived in the repository precisely because the
+  # check that would have caught it was one somebody had to remember to run.
+  example-sweep:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Set up conda environment
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          environment-file: environment.yml
+          auto-activate-base: false
+
+      - name: Install kite (editable)
+        shell: bash -el {0}
+        run: pip install -e .
+
+      - name: Configure and build
+        shell: bash -el {0}
+        run: |
+          mkdir -p build
+          cd build
+          cmake -DCMAKE_BUILD_TYPE=Release ..
+          cmake --build . --config Release -j 4
+
+      - name: Run every example
+        shell: bash -el {0}
+        run: python tests/run_all_examples.py
