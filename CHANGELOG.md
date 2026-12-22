@@ -8,6 +8,24 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- A malformed input file is refused instead of corrupting memory. The HDF5 reader filled
+  the caller's buffer from whatever extent the file declared, never comparing it against
+  the destination, so a file whose scalar was really a vector — a truncated download, or
+  one written by a different version of KITE — wrote past the end of a stack variable. It
+  now names the dataset, says how many elements it holds and how many were expected, and
+  stops. In the same family, `#!bash --CustomTwo` used to size its moment matrix from a
+  `#!bash NumMoments` read out of the file without checking it against the shape of the
+  `#!bash Gamma` it then read into: a file that disagreed with itself printed `Complete`,
+  exited 0, and wrote a peak of 37.1 where the right answer is 44.7 — an error larger than
+  the signal.
+
+- KITEx compiles with warnings enabled. The warning hook in the build had been empty since
+  it was added, so the binary was built with none at all. Turning `#!bash -Wall -Wextra` on
+  found two of the defects fixed in this release: nine arrays allocated with `#!cpp new[]`
+  and freed with scalar `#!cpp delete`, and a member read before its constructor had run.
+  Four classes of warning are errors; the rest are reported, since the tree still produces
+  around 820 of them, almost all unused parameters in generic code.
+
 - The magnetic-field conductivity example suggested a command that integrated on too
   coarse an energy grid. `#!bash KITE-tools` defaults to 513 points for the Kubo-Bastin
   energy integration, and at `#!python num_moments=512` over a band of width 7.92 that is
