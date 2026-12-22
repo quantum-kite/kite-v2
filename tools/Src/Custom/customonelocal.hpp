@@ -17,11 +17,18 @@
 //   * one output column per probed orbital, instead of one curve.
 //
 // store_custom_one_local (Src/Simulation/Custom/SimulationRankOneLocal.cpp)
-// stores 0.5*(Gamma + conj(Gamma)), so what reaches the file is already the
-// symmetrized combination <j|{T_n,A}|j>/2, which is real. Unlike customone, no
-// velocity-parity rotation is applied or possible: Python writes no
-// NumVelocities for the Local variants, and the single-site matrix element has
-// no trace cyclicity to make an anti-Hermitian A's moments purely imaginary.
+// stores 0.5*(Gamma + factor*conj(Gamma)) with factor = 1 - (NumVelocities%2)*2,
+// the same velocity-parity selection customone uses. For an even velocity count
+// that is the symmetrized combination <j|{T_n,A}|j>/2, which is real; for an odd
+// one -- an anti-Hermitian vertex, since KITE's raw "v" is [H, r] without the
+// factor of i -- it is 2i*Im(Gamma), and the rotation below brings it back onto
+// the real axis. Keeping the real part in that case would keep <j|[T_n,A]|j>/2
+// instead, which is the commutator, not the anticommutator, and leaves an
+// anti-Hermitian vertex standing in full.
+//
+// A file written before NumVelocities was stored for the Local variants carries
+// no such dataset; both sides then fall back to 0, i.e. the previous behaviour.
+//
 // For a vertex that IS diagonal in the orbital basis -- the intended on-site
 // use -- A|j> = A_jj|j>, so Gamma_n = A_jj*mu_n exactly and the reconstruction
 // is the orbital-resolved LDoS scaled by A_jj.
@@ -41,6 +48,7 @@ class customonelocal{
 
         int NumMoments;
         int MaxMoments;
+        int NumVelocities;
         long NumPositions;
 
         std::string filename;

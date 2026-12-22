@@ -56,6 +56,7 @@ void Simulation<T, D>::calc_custom_one_local()
     std::vector<std::string> stream;
     std::vector<Eigen::Matrix<std::complex<double>, -1, -1>>
       operator_collection;
+    int number_velocities = 0;
 #pragma omp critical
     {
       H5::H5File *file = new H5::H5File(name, H5F_ACC_RDONLY);
@@ -68,6 +69,16 @@ void Simulation<T, D>::calc_custom_one_local()
       get_hdf5<int>(&number_samples, file, tmp, 1);
       tmp = base_grp + "NumMoments";
       get_hdf5<int>(&number_moments, file, tmp, 1);
+      // Velocity-operator count of the vertex, written by python/kite since the
+      // Local variants gained the same parity bookkeeping custom_one has. A file
+      // written before that carries no such dataset; 0 (even -> keep the real
+      // part) reproduces the behaviour those files were generated against.
+      tmp = base_grp + "NumVelocities";
+      try {
+        get_hdf5<int>(&number_velocities, file, tmp, 1);
+      } catch (H5::Exception &e) {
+        number_velocities = 0;
+      }
 
       tmp = base_grp + "Orbitals";
       H5::DataSet orb_dset = file->openDataSet(tmp);
@@ -114,7 +125,7 @@ void Simulation<T, D>::calc_custom_one_local()
 #pragma omp barrier
     custom_one_local(
       number_moments, number_samples, number_local_sites, orbitals, positions,
-      coefs, operator_collection, stream
+      coefs, operator_collection, stream, number_velocities
     );
   }
 }
@@ -128,7 +139,8 @@ void Simulation<T, D>::custom_one_local(
   const std::vector<int> &positions_,
   const Eigen::Array<T, -1, 1> &coeffs_,
   const std::vector<Eigen::Matrix<std::complex<double>, -1, -1>> &operators_,
-  const std::vector<std::string> &stream_
+  const std::vector<std::string> &stream_,
+  const int number_velocities_
 )
 {
   Eigen::Matrix<T, -1, -1> gamma(number_moments_, number_local_sites_);
@@ -178,21 +190,34 @@ void Simulation<T, D>::custom_one_local(
       gamma.col(site) += (gamma_site - gamma.col(site)) / (disorder + 1);
     }
   }
-  store_custom_one_local(gamma, 0);
+  store_custom_one_local(gamma, 0, number_velocities_);
 }
 
 template <typename T, unsigned D>
 void Simulation<T, D>::store_custom_one_local(
   const Eigen::Matrix<T, -1, -1> &gamma_,
-  const unsigned avr_
+  const unsigned avr_,
+  const int number_velocities_
 )
 {
 #pragma omp master
   Global.general_gamma =
     Eigen::Array<T, -1, -1>::Zero(gamma_.rows(), gamma_.cols());
 #pragma omp barrier
+  // Same parity bookkeeping as store_custom_one: KITE's raw "v" is [H, r], with
+  // no factor of i, so a vertex A built from an ODD number of velocity
+  // commutators is anti-Hermitian. For the local element Gamma_n = <j|T_n(H)A|j>
+  // that matters, because T_n is Hermitian:
+  //   Re(Gamma_n) = <j|[T_n, A]|j>/2  and  Im(Gamma_n) = <j|{T_n, A}|j>/(2i).
+  // The symmetrized combination this function is meant to keep is the
+  // anticommutator one, so for an odd count the real part is the WRONG half --
+  // it is the commutator, and an anti-Hermitian vertex survives it intact
+  // instead of being projected out. +1 keeps Re(gamma) as before; -1 keeps
+  // gamma - conj(gamma) = 2i*Im(gamma), the genuine signal in that case, which
+  // customonelocal then rotates back onto the real axis.
+  const int factor = 1 - (number_velocities_ % 2) * 2;
 #pragma omp critical
-  Global.general_gamma.matrix() += 0.5 * (gamma_ + gamma_.conjugate());
+  Global.general_gamma.matrix() += 0.5 * (gamma_ + factor * gamma_.conjugate());
 #pragma omp barrier
 #pragma omp master
   {

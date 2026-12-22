@@ -179,9 +179,12 @@ public:
     const std::vector<int> &,
     const Eigen::Array<T, -1, 1> &,
     const std::vector<Eigen::Matrix<std::complex<double>, -1, -1>> &,
-    const std::vector<std::string> &
+    const std::vector<std::string> &,
+    const int
   );
-  void store_custom_one_local(const Eigen::Matrix<T, -1, -1> &, const unsigned);
+  void store_custom_one_local(
+    const Eigen::Matrix<T, -1, -1> &, const unsigned, const int
+  );
 
   // Custom Rank Two
   void calc_custom_two();

@@ -151,6 +151,15 @@ bool customonelocal<T, DIM>::fetch_parameters(){
     get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
     NumMoments = MaxMoments;
 
+    // Absent in files written before the Local variants stored it; 0 (even ->
+    // no rotation) is what those files were generated against.
+    NumVelocities = 0;
+    try{
+        get_hdf5(&NumVelocities, &file, (char*)(dirName+"NumVelocities").c_str(), 1);
+    } catch(H5::Exception& e) {
+        debug_message("CustomOneLocal: no NumVelocities, assuming an even count.\n");
+    }
+
     Orbitals  = Eigen::Matrix<unsigned long, -1, -1>::Zero(NumPositions, 1);
     Positions = Eigen::Matrix<unsigned long, -1, -1>::Zero(NumPositions, 1);
     get_hdf5(Orbitals.data(),  &file, (char*)(dirName+"Orbitals").c_str());
@@ -188,16 +197,24 @@ void customonelocal<U, DIM>::calculate(){
     U factor;
     U shift = systemInfo->energy_shift;
 
-    // Identical to customone<T,DIM>::calculate(), minus the velocity-parity
-    // rotation (no NumVelocities is stored for the Local variants) and minus any
-    // 1/N (the seeding is deterministic, not a stochastic trace). The inner sum
-    // is the standard Jackson-damped Chebyshev reconstruction of a spectral
-    // density; delta() carries the 2/(pi*sqrt(1-Etilde^2)) weight.
+    // Identical to customone<T,DIM>::calculate(), minus any 1/N (the seeding is
+    // deterministic, not a stochastic trace). The inner sum is the standard
+    // Jackson-damped Chebyshev reconstruction of a spectral density; delta()
+    // carries the 2/(pi*sqrt(1-Etilde^2)) weight.
+    //
+    // store_custom_one_local already kept whichever half of the moment is
+    // physically meaningful for this vertex's velocity parity. For an odd count
+    // that half is purely imaginary, so rotate it back onto the real axis
+    // (multiply by -i) exactly as customone<T,DIM> does.
+    const std::complex<U> rotation = (NumVelocities % 2 == 0)
+        ? std::complex<U>(1.0, 0.0)
+        : std::complex<U>(0.0, -1.0);
+
     for(long j = 0; j < NumPositions; j++){
         for(int i = 0; i < NEnergies; i++){
             for(int m = 0; m < NumMoments; m++){
                 factor = 1.0/(1.0 + U(m==0));
-                GammaE(i,j) += Gamma(m,j)*delta(m,energies(i))*kernel_jackson<U>(m, NumMoments)*factor*mult;
+                GammaE(i,j) += (rotation*Gamma(m,j))*delta(m,energies(i))*kernel_jackson<U>(m, NumMoments)*factor*mult;
             }
         }
     }

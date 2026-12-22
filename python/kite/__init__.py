@@ -519,8 +519,15 @@ class Modification:
 
 
 def _count_velocity_operators(operator_strings):
-    """Count "v"-type tokens (vx/vy/vz) in a custom.Vertex's dot-separated operator
-    strings, e.g. "rx.vy" -> 1, "vx.vy.rx" -> 2, "l0" -> 0.
+    """Count velocity commutators in a custom.Vertex's dot-separated operator
+    strings, e.g. "rx.vy" -> 1, "vx.vy.rx" -> 2, "vxy" -> 2, "l0" -> 0.
+
+    A "v" token carries one direction index per commutator: "vx" is [H, x] and
+    "vxy" is [[H, x], y], which Src/Simulation/Custom/SimulationRankOne.cpp
+    (act_with_stream) builds by pushing every character after the "v" into
+    velocity_components. What is counted here is therefore the number of
+    direction indices, not the number of tokens -- the same thing
+    Src/Tools/Gamma2D.cpp counts as indices.at(i).size().
 
     KITE's raw velocity building block is [H, r] (no factor of i, see custom_one's
     docstring) -- every "v" token contributes one missing factor of i relative to the
@@ -538,7 +545,7 @@ def _count_velocity_operators(operator_strings):
     counts = []
     for opstring in operator_strings:
         tokens = opstring.split('.') if opstring else []
-        counts.append(sum(1 for tok in tokens if tok.lower().startswith('v')))
+        counts.append(sum(len(tok) - 1 for tok in tokens if tok.lower().startswith('v')))
     if len(set(counts)) > 1:
         raise ValueError(
             "custom.Vertex mixes terms with different numbers of velocity ('v') "
@@ -1205,8 +1212,9 @@ class Calculation:
                 raise ValueError("The first element must be a numeric type")
             coefs.append(operator_sequence[0]) # numerical factor
             operators.append(operator_sequence[1]) # operator streams
+        num_velocities = _count_velocity_operators(operators)
         _require_moment_count('custom_one_local', stream_.moment, 2)
-        self._custom_one_local.append({'energy': energy_, 'num_moments': stream_.moment, 'position': np.asmatrix(position_), 'sublattice': sublattice_, 'num_disorder': num_disorder_, 'operators' : operators, 'coefs' : coefs})
+        self._custom_one_local.append({'energy': energy_, 'num_moments': stream_.moment, 'position': np.asmatrix(position_), 'sublattice': sublattice_, 'num_disorder': num_disorder_, 'operators' : operators, 'coefs' : coefs, 'num_velocities': num_velocities})
 
     def custom_two(self, stream_, num_random_, num_disorder_, num_points_, temperature_):
         """Calculate the rank two (Tr[Tn Ja Tm Jb]) custom operator trace
@@ -2641,6 +2649,7 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
         dis = single_local['num_disorder']
         coeffs = single_local['coefs']
         operat = single_local['operators']
+        num_velocities_local = single_local['num_velocities']
 
         if len(calculation.get_custom_one_local) > 1:
             raise SystemExit('Only a single function request of each type is currently allowed. Please use another '
@@ -2725,6 +2734,7 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
             grpc_p.create_dataset('Orbitals', data=np.asarray(orbitals), dtype=np.int32)
             grpc_p.create_dataset('FixPosition', data=np.asarray(fixed_positions), dtype=np.int32)
         grpc_p.create_dataset('NumDisorder', data=dis, dtype=np.int32)
+        grpc_p.create_dataset('NumVelocities', data=np.asarray(num_velocities_local), dtype=np.int32)
 
         grpc_vtx = grpc_p.create_group(f'Vertex0')
         grpc_vtx.create_dataset('Coefficients', data = np.asarray(coeffs).astype(np.complex64))
