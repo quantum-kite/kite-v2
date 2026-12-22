@@ -7,7 +7,7 @@ Two distinct constraints, imposed by how the C++ accumulation loops advance:
                                 conductivity_optical_nonlinear, custom_two,
                                 custom_two_local
 
-They are not interchangeable, and that is the whole point of F-01: 1000 is
+They are not interchangeable, and that is the whole point here: 1000 is
 even, so an evenness check passes it, but 1000 mod 16 = 8 and the loop overruns
 by 8008 elements. Whether that faults depends on where the allocation lands --
 at num_moments=1000 it crashes, at 520 it completes and returns numbers, which
@@ -57,7 +57,7 @@ def test_multiples_of_memory_accepted_for_block_stepping(num_moments):
 
 @pytest.mark.parametrize("num_moments", [1000, 520, 8, 100])
 def test_non_multiples_refused_for_block_stepping(num_moments):
-    """1000 and 520 are the two F-01 cases: both even, neither a multiple of 16.
+    """1000 and 520 are the two cases: both even, neither a multiple of 16.
 
     1000 crashed under AddressSanitizer; 520 completed and returned numbers.
     """
@@ -68,7 +68,7 @@ def test_non_multiples_refused_for_block_stepping(num_moments):
 
 
 def test_evenness_alone_does_not_satisfy_the_block_constraint():
-    """The exact hole F-01 fell through."""
+    """The exact hole the old export check fell through."""
     assert 1000 % 2 == 0 and 1000 % 16 != 0
     with pytest.raises(SystemExit):
         kite.Calculation(_config()).conductivity_dc(

@@ -9,10 +9,11 @@ shipped processor already supplies that factor by hand
 (`examples/process_haldane_orbital_magnetization.py`); nothing told the next user to.
 
 The `custom_two` case is the opposite problem -- it IS calibrated, at
-`NumVelocities = 2`, but only with a convention the file never named. A spin
-conductivity quoted in $e^2/h$ has $\\hbar/2e$ absorbed, so the Kane-Mele plateau
-reads 2 and not 1, and a reader comparing against a paper has no way to know which
-of the two they are holding.
+`NumVelocities = 2`, but only with a convention the file never named. In the
+$e^2/h$ the file reports, the quantized Kane-Mele plateau reads $\\pm 1$; it is
+$\\sigma^{s_z}_{xy}$ in units of $e/4\\pi$ that reads 2, a factor the reader has to
+apply. Without the convention named, a reader comparing against a paper has no way
+to know which of the two they are holding.
 
 These assertions are about what the header says, not about the numbers; the numbers
 have their own tests. What they protect is the pairing: a header that stops matching

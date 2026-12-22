@@ -41,16 +41,16 @@ def test_python_and_cpp_agree_on_the_block_size():
     assert int(py.group(1)) == cpp, (
         f"KITE_MEMORY is {py.group(1)} but Src/Generic.hpp compiles MEMORY as "
         f"{cpp}. The export check and the C++ loop stride no longer agree, which "
-        "is the F-01 failure mode: a num_moments that passes export overruns the "
+        "is the failure mode this guards: a num_moments that passes export overruns the "
         "block loop")
 
 
 def test_memory_is_still_overridable_at_build_time():
-    """If the guard ever goes, the hazard changes shape and §3.5 is stale."""
+    """If the guard ever goes, MEMORY stops being a build-time choice."""
     text = GENERIC.read_text()
     assert re.search(r"#ifndef\s+MEMORY", text), (
-        "MEMORY is no longer #ifndef-guarded; ARCHITECTURE §3.5 describes the "
-        "build-flag hazard that guard creates")
+        "MEMORY is no longer #ifndef-guarded, so a build that sets -DMEMORY=N no "
+        "longer changes the block stride the export check is written against")
 
 
 def test_the_export_check_is_tied_to_the_constant_not_a_literal():

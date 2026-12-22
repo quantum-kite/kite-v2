@@ -866,7 +866,11 @@ class Calculation:
         timestep_physical : float, optional
             The same step in physical time (hbar = 1), converted on export as
             `timestep = timestep_physical * EnergyScale`. Give either this or
-            `timestep`, not both.
+            `timestep`, not both. This is usually the one you want: it is the
+            step in the time your results are quoted in, and it does not move
+            when `spectrum_range` or the disorder changes the energy scale.
+            Reach for `timestep` only when you are setting the propagation
+            step of the Bessel expansion directly.
         k_vector : np.array
             Different wave vectors, components corresponding to vectors b0 and b1.
         spinor : np.array

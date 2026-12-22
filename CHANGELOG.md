@@ -8,6 +8,15 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- The magnetic-field conductivity example suggested a command that integrated on too
+  coarse an energy grid. `#!bash KITE-tools` defaults to 513 points for the Kubo-Bastin
+  energy integration, and at `#!python num_moments=512` over a band of width 7.92 that is
+  a step equal to the finest Chebyshev oscillation the expansion still carries, so the
+  integration samples it at its Nyquist rate and aliases. The visible effect was a rigid
+  offset: the Hall curve lost its oddness in the Fermi level and the plateau read
+  0.91 $e^2/h$ per spin instead of the quantised 1. The example now suggests
+  `#!bash -E 1025`; keep it above twice `#!python num_moments`.
+
 - The Kane-Mele disorder example ran one random vector, so its curves showed sampling
   noise rather than disorder. It now runs a larger lattice with ten samples per curve,
   in about 80 seconds, and carries the plotting code that produces the figure on its
@@ -223,6 +232,14 @@ All notable changes to KITE are recorded here. The format follows
   it actually claims about the route you are about to follow.
 
 ### Changed
+
+- `#!bash pytest tests/` collects the whole suite. There was no pytest configuration, so
+  collection fell back to the default `#!bash test_*.py` glob, which almost no file here
+  matches: the documented way to run the suite gathered 7 tests out of more than 1200 and
+  reported green. The suite now also runs on every push, so a false green cannot survive a
+  commit. Tests that had outlived the code they were written for — several of them guarding
+  documentation prose that was deliberately removed — have been retired rather than left
+  red.
 
 - The automatic energy scale, used whenever `#!python spectrum_range` is not given, now
   comes from the model rather than from a rule of thumb. It was
