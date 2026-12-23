@@ -284,17 +284,34 @@ All notable changes to KITE are recorded here. The format follows
   set of dependency instructions on the page that nothing exercised: the Ubuntu job
   already there installs through conda, which says nothing about `apt`.
 
-- The installation page says, route by route, which continuous-integration job covers
-  it and which has none, so a green check mark on a pull request can be read for what
-  it actually claims about the route you are about to follow.
-
 ### Changed
 
-- The installation page is shorter. The continuous-integration job matrix, which is not
-  something a reader installing KITE acts on, is replaced by the one sentence that is: it
-  does not run the whole test suite, so run it yourself. The conda section no longer
-  explains at length why it does not clash with Homebrew or MacPorts, keeping the check
-  that actually catches the mistake.
+- The installation page is organised for someone installing KITE for the first time,
+  rather than for someone working out why an install failed. It now runs: download, pick
+  a route, dependencies, build, check it worked, Docker, common issues. Conda comes first
+  of the routes, being the one that needs no dependency hunting and the one covered on
+  both platforms. The list of dependencies says plainly that the route installs them, so
+  it reads as what KITE needs rather than as a step to carry out. Common issues are keyed
+  on the symptom a reader arrives with — CMake not finding HDF5, or a link step failing
+  on missing `#!cpp H5::` symbols — instead of on the subsystem at fault.
+
+- Two statements on the installation page had outlived what they described, and both told
+  a first-time reader that KITE is less tested than it is. The page said `#!bash pytest tests/`
+  collects seven cases of the directory because the project does not override pytest's
+  default pattern, and that not all of them pass: the pattern has since been overridden,
+  the whole directory is collected, and it passes. It also said continuous integration runs
+  only a subset and that a green check mark says nothing about the suite, which stopped
+  being true when the per-directory regression job was added. Both are corrected.
+
+- How to run the test suite, and what continuous integration covers, moved to a section
+  of their own at the end, which opens by saying that nothing in it is needed to use KITE.
+  The material is for someone contributing to KITE, and it sat in the middle of the
+  instructions for someone trying to install it.
+
+- Native Windows is still unsupported through Docker, and the page still says so, but it
+  no longer argues the case by listing the C++ constructs the Microsoft compiler rejects.
+  The conda section no longer explains at length why it does not clash with Homebrew or
+  MacPorts, keeping the check that actually catches the mistake.
 
 - The documentation site no longer loads Mermaid. No page contains a Mermaid diagram, so
   a 2017 copy of the library was being fetched from a third-party CDN, without an

@@ -157,11 +157,14 @@ def test_the_page_does_not_claim_the_environment_is_reproducible():
     untouched by this.
     """
     page = PAGE.read_text()
-    assert "{ #conda_section }" in page, (
-        "the conda section is gone, so this test is guarding nothing")
+    # Located by heading text, not by a numbered anchor: the section has already
+    # been renumbered once (2.4 -> 2.1), and pinning the number would make this
+    # guard fail for the one reason that does not matter.
+    heading = next((line for line in page.splitlines()
+                    if line.startswith("### ") and "using conda" in line.lower()), None)
+    assert heading, (
+        "no 'Using conda' heading on the page, so this test is guarding nothing")
 
-    heading = next(line for line in page.splitlines()
-                   if "{ #conda_section }" in line)
     assert "reproducib" not in heading.lower(), (
         f"the conda section heading claims reproducibility again: {heading!r}. "
         "environment.yml carries lower bounds only; back the claim with a "
@@ -170,11 +173,11 @@ def test_the_page_does_not_claim_the_environment_is_reproducible():
     # Scoped to the section, not the whole page: a truthful sentence saying the
     # file is NOT a lockfile is a documentation improvement, and a blanket ban
     # on the word would forbid it.
-    section = page.split("{ #conda_section }", 1)[1].split("\n## ", 1)[0]
+    section = page.split(heading, 1)[1].split("\n### ", 1)[0].split("\n## ", 1)[0]
     claims = [line.strip() for line in section.splitlines()
               if "reproducib" in line.lower() and "not " not in line.lower()]
     assert not claims, (
-        f"section 2.4 claims reproducibility: {claims}")
+        f"the conda section claims reproducibility: {claims}")
 
 
 def test_the_hdf5_nompi_pin_survives_alongside_its_version_bound():

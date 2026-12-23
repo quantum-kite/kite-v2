@@ -245,9 +245,9 @@ of the default.
 [performance]: performance.md
 [hdf5_structure]: editing_hdf_files.md
 [installation]: ../installation.md
-[docker]: ../installation.md#6-using-docker
-[macports_recipe]: ../installation.md#23-verified-macports-recipe
-[conda_section]: ../installation.md#conda_section
+[docker]: ../installation.md#5-using-docker
+[macports_recipe]: ../installation.md#24-verified-macports-recipe
+[conda_section]: ../installation.md#21-using-conda-recommended
 [pybinding]: https://docs.pybinding.site/en/stable
 [cmakelists_gh]: https://github.com/quantum-kite/kite-v2/blob/master/CMakeLists.txt
 [genericheader_gh]: https://github.com/quantum-kite/kite-v2/blob/master/Src/Generic.hpp
