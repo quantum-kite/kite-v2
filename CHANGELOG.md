@@ -8,6 +8,19 @@ All notable changes to KITE are recorded here. The format follows
 
 ### Fixed
 
+- A `#!python kite.custom.Vertex` created without an operator list was born holding the
+  operators of the previous one, and the two shared a list from then on. The constructor
+  declared `#!python stream_ = []`, and a list written as a default argument is built once,
+  when the `#!bash def` runs, rather than per call. The two vertices of a
+  `#!python custom_two` are A and B of Tr[T_n A T_m B], so a contaminated B changes the
+  operator whose trace KITE computes, with no error raised anywhere. The parity check in
+  `#!python _count_velocity_operators` is the one thing placed to notice, and it only fires
+  when the mixed terms carry different velocity counts — two vertices built as `#!python "vx"`
+  and `#!python "vy"` both count one, so it stays silent and the run completes on the wrong
+  operator. The examples that ship with KITE pass their operator list to the constructor and
+  were never affected; the exposure was to anyone using `#!python add_operator`, which is the
+  route the class itself offers.
+
 - Three of the four comparisons in the second-order optical conductivity regression
   asserted nothing. The directory ran with the uniform probe, and on a honeycomb the
   three nearest-neighbour bond vectors sum to zero, so the velocity operator annihilates
