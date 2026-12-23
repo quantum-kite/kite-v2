@@ -144,3 +144,119 @@ def test_the_difference_falls_as_the_noise_does(differences, quantity, index):
         "random vectors would fall by about a half; one that stays put is a real "
         "disagreement in normalisation, parity or index order."
     )
+
+
+# --------------------------------------------------------------------------
+# The same comparison one level further on: not the moments, but the
+# conductivity KITE-tools reconstructs from them.
+# --------------------------------------------------------------------------
+
+KITE_TOOLS = REPO / "build" / "KITE-tools"
+
+#: Below this frequency the comparison is not meaningful, and the reason is in
+#: the formalism rather than in this code. The first-order conductivity is a
+#: velocity-gauge expression: the diamagnetic and paramagnetic terms are
+#: individually large and must cancel, the whole thing sits under a 1/omega
+#: prefactor, and a finite Chebyshev expansion leaves a residual that does not
+#: cancel. The authors of the derivation describe exactly this and give the
+#: remedy as many more polynomials. The two paths here draw independent random
+#: vectors, so their residuals differ, and 1/omega magnifies the difference:
+#: measured at 24% in Re below this cut against 1.8% above it. Asserting
+#: agreement there would be asserting that two different stochastic residuals
+#: coincide, which is not true and not required.
+TRUSTED_FROM = 0.5
+
+
+#: Both orientations, because they fail differently.
+#:
+#: Longitudinal is the natural check -- it is the same quantity by two routes.
+#: But Gamma_nm is symmetric there to about 5e-9, so a reader that transposed
+#: the custom matrix on the way in would produce identical output and this test
+#: would never notice. Transverse is where that matters: Gamma is strongly
+#: antisymmetric, |G - G^T|/|G| = 2.0, and a transpose reverses the sign of the
+#: Hall response while still drawing a perfectly normal-looking curve.
+ORIENTATIONS = [
+    pytest.param(("xx", "x"), id="longitudinal"),
+    pytest.param(("xy", "y"), id="transverse"),
+]
+
+
+@pytest.fixture(scope="module", params=ORIENTATIONS)
+def reconstructed(request, tmp_path_factory):
+    """One file carrying both requests, run through KITEx and KITE-tools."""
+    pytest.importorskip("kite")
+    import kite
+    from kite import custom
+
+    if not KITE_TOOLS.exists():
+        pytest.skip("needs a built KITE-tools")
+
+    built_in_direction, beta = request.param
+    work = tmp_path_factory.mktemp("custom_optical_reconstructed_" + built_in_direction)
+    h5 = work / "both.h5"
+    configuration = kite.Configuration(
+        divisions=[2, 2], length=[LENGTH, LENGTH],
+        boundaries=["periodic", "periodic"], is_complex=True,
+        precision=0, spectrum_range=[-10, 10], seed_h=SEED, seed_v=SEED)
+    calculation = kite.Calculation(configuration)
+    calculation.conductivity_optical(
+        direction=built_in_direction, num_points=200, num_moments=MOMENTS,
+        num_random=4, num_disorder=1, temperature=0.05)
+    calculation.conductivity_optical_custom(
+        vertex_a=custom.Vertex(MOMENTS, [[1.0, "vx"]]), direction=beta,
+        num_points=200, num_random=4, num_disorder=1, temperature=0.05)
+    kite.config_system(_haldane(), configuration, calculation, filename=str(h5))
+
+    env = {"OMP_NUM_THREADS": "1", "PATH": "/usr/bin:/bin"}
+    for binary in (KITEX, KITE_TOOLS):
+        subprocess.run([str(binary), "both.h5"], cwd=work, check=True,
+                       capture_output=True, env=env)
+    return work
+
+
+def test_both_readers_write_their_own_file(reconstructed):
+    """They run in one pass, so a shared output name would lose one of them."""
+    produced = {p.name for p in reconstructed.glob("*.dat")}
+    assert {"optcond.dat", "custom_optical.dat"} <= produced, (
+        f"expected both optical outputs, got {sorted(produced)}")
+
+
+def test_the_custom_moments_are_not_also_reported_as_a_plain_custom_request(
+        reconstructed):
+    """The optical pairing owns both custom slots when it is present.
+
+    Lambda and Gamma are stored under CustomOne and CustomTwo, which is where a
+    plain custom_one/custom_two request also puts them. Without a guard those
+    readers fire too and write the same moments out a second time under a
+    different meaning -- a Kubo-Bastin response over Fermi energy, from moments
+    that were assembled for a frequency sweep.
+    """
+    produced = {p.name for p in reconstructed.glob("*.dat")}
+    assert not ({"custom_one.dat", "custom_two.dat"} & produced), (
+        f"the plain custom readers claimed the optical pairing's moments: "
+        f"{sorted(produced)}")
+
+
+@pytest.mark.parametrize("column,part", [(1, "real"), (2, "imaginary")])
+def test_the_reconstructed_conductivity_matches_the_built_in(
+        reconstructed, column, part):
+    """Above the velocity-gauge region the two curves are the same curve."""
+    built_in = np.loadtxt(reconstructed / "optcond.dat")
+    from_custom = np.loadtxt(reconstructed / "custom_optical.dat")
+
+    assert np.allclose(built_in[:, 0], from_custom[:, 0]), (
+        "the two readers disagree on the frequency axis itself")
+
+    window = built_in[:, 0] >= TRUSTED_FROM
+    assert window.sum() > 50, "too few points left to compare"
+    difference = (np.linalg.norm(built_in[window, column] - from_custom[window, column])
+                  / np.linalg.norm(built_in[window, column]))
+
+    assert difference < 0.10, (
+        f"the {part} part reconstructed from the custom operators differs from "
+        f"the built-in one by {difference:.2e} above omega = {TRUSTED_FROM}. "
+        "The two draw independent random vectors, so some difference is "
+        "expected, but not this much: when this was written it was 1.8e-2 "
+        "(real) / 3.3e-2 (imaginary) longitudinal, and 1.4e-2 / 2.8e-2 "
+        "transverse."
+    )

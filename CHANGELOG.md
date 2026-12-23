@@ -6,6 +6,30 @@ All notable changes to KITE are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `#!python Calculation.conductivity_optical_custom(vertex_a, direction, ...)` computes the
+  optical (AC) conductivity describing the response of a measured operator to a field along
+  a Cartesian direction. Taking the operator to be a spin current gives the optical spin Hall
+  conductivity. KITE-tools writes the result to `#!bash custom_optical.dat`.
+
+  The optical conductivity needs a diamagnetic term as well as a paramagnetic one, and that
+  term is fixed once the operator and the direction are chosen rather than being a free
+  input — so the function takes the measured operator and a direction, and builds it. Its
+  job is to cancel the frequency-independent part of the paramagnetic term, so a wrong one
+  would leave a spurious 1/ω divergence rather than a small error.
+
+  Asking for the velocity operator and the matching direction reproduces the existing
+  `#!python conductivity_optical()`, and the two agree: both the moments and the
+  reconstructed conductivity match to within the difference expected from the independent
+  random vectors each draws, in the longitudinal and the transverse orientation alike.
+
+  Read the result away from ω → 0. The two terms are individually large and must cancel
+  under a 1/ω prefactor, so a finite Chebyshev expansion leaves a residual that does not
+  cancel and the curve near the origin is unreliable. This is a property of the formulation;
+  the remedy is more moments, and a low-frequency value should be checked for convergence
+  rather than trusted from one run.
+
 ### Fixed
 
 - A `#!python kite.custom.Vertex` created without an operator list was born holding the

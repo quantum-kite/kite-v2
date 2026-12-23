@@ -315,6 +315,7 @@ The KITE package for pre-processing is split up in various subclasses and contai
         | <span id="calculation-get_custom_one">`#!python get_custom_one`:*`#!python dict`*</span>                                         | Returns the requested rank-one custom-operator trace functions.                                                             |
         | <span id="calculation-get_custom_one_local">`#!python get_custom_one_local`:*`#!python dict`*</span>                             | Returns the requested local (position/energy-resolved) rank-one custom-operator functions.                                  |
         | <span id="calculation-get_custom_two">`#!python get_custom_two`:*`#!python dict`*</span>                                         | Returns the requested rank-two custom-operator trace functions.                                                             |
+        | <span id="calculation-get_custom_optical">`#!python get_custom_optical`:*`#!python dict`*</span>                             | Returns the requested custom-operator optical conductivity functions.                                                       |
         | <span id="calculation-get_custom_two_local">`#!python get_custom_two_local`:*`#!python dict`*</span>                             | Returns the requested local rank-two custom-operator functions.                                                             |
         | <span id="calculation-get_custom_ss_two">`#!python get_custom_ss_two`:*`#!python dict`*</span>                                   | Returns the requested single-shot rank-two custom-operator functions.                                                       |
 
@@ -338,6 +339,7 @@ The KITE package for pre-processing is split up in various subclasses and contai
         | [`#!python custom_one(stream_, num_random_, num_disorder_)`][calculation-custom_one]           | Calculate the rank-one custom-operator trace `#!python Tr[Tn(H)·J]`.        |
         | [`#!python custom_one_local(stream_, energy_, position_, sublattice_ [, ...])`][calculation-custom_one_local] | Calculate the rank-one custom-operator trace at a chosen energy and position. |
         | [`#!python custom_two(stream_, num_random_, num_disorder_, num_points_, temperature_)`][calculation-custom_two] | Calculate the rank-two custom-operator trace `#!python Tr[Tn(H)·A·Tm(H)·B]`. |
+        | [`#!python conductivity_optical_custom(vertex_a, direction [, ...])`][calculation-conductivity_optical_custom] | Calculate the optical conductivity of a custom operator along a velocity direction. |
         | [`#!python custom_two_local(stream_, positions_)`][calculation-custom_two_local]               | Calculate the rank-two custom-operator trace at chosen positions.           |
         | [`#!python custom_singleshot_two(stream_, num_random_, num_disorder_ [, ...])`][calculation-custom_singleshot_two] | Calculate the rank-two custom-operator trace at chosen energies, using KITEx (single-shot method). |
 
@@ -832,6 +834,51 @@ The KITE package for pre-processing is split up in various subclasses and contai
                 `#!python kane_mele_spin_hall_disorder.py`) for a worked example of `#!python custom_two()`,
                 walked through in depth in [Custom Vertex Operators][custom-vertex-example].
 
+    :   !!! declaration-function "<span id="calculation-conductivity_optical_custom">*function*`#!python conductivity_optical_custom(vertex_a, direction, num_points, num_random, num_disorder=1, temperature=0)`</span>"
+
+
+        :   Calculate the optical (AC) conductivity describing the response of a measured operator
+            $A$ to a field applied along a Cartesian direction $\beta$. Taking $A$ to be a spin
+            current gives the optical spin Hall conductivity; taking $A = v_x$ with
+            `#!python direction="x"` reproduces the longitudinal
+            [`#!python conductivity_optical()`][calculation-conductivity_optical].
+
+            The optical conductivity needs two objects, not one: besides the paramagnetic term built
+            from $A$ and $v_\beta$, it needs a diamagnetic term $\Lambda = \partial A/\partial k_\beta$.
+            **That term is not a free choice — it is fixed once $A$ and $\beta$ are chosen, and this
+            function builds it for you.** It is what cancels the frequency-independent part of the
+            paramagnetic term, so supplying a wrong one would not shift the answer slightly: it
+            would leave a spurious $1/\omega$ divergence. This is why the function takes the measured
+            operator and a direction rather than a pair of vertices.
+
+            The result is written to `#!python custom_optical.dat` and carries the same $e^2/h$
+            convention as [`#!python conductivity_optical()`][calculation-conductivity_optical]
+            whenever $A$ has the dimensions of a velocity (a spin current does; a bare density
+            operator does not — that case needs its own dimensional analysis, exactly as for
+            [`#!python custom_two()`][calculation-custom_two]).
+
+            !!! warning "Do not read the result at $\omega \to 0$"
+
+                The diamagnetic and paramagnetic terms are individually large and must cancel, and
+                the whole expression sits under a $1/\omega$ prefactor. A finite Chebyshev expansion
+                leaves a residual that does not cancel, so the curve is unreliable near the origin
+                and the error is amplified rather than suppressed there. This is a property of the
+                formulation, not of a particular run: the remedy is many more polynomials. Read the
+                conductivity away from the origin, and if a low-frequency value is needed, verify
+                that it is converging by raising the number of moments rather than trusting a single
+                calculation.
+
+            **Parameters**
+
+            :   | Parameter                                   | Description                                                                                                                 |
+                |---------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------|
+                | `#!python vertex_a`:*`#!python kite.custom.Vertex`* | The measured operator $A$. At most one velocity token per term.                                                      |
+                | `#!python direction`:*`#!python str`*       | The direction $\beta$ of the applied field: `#!python "x"`, `#!python "y"` or `#!python "z"`.                                |
+                | `#!python num_points`:*`#!python int`*      | Number of frequency points used by post-processing.                                                                          |
+                | `#!python num_random`:*`#!python int`*      | Number of random vectors to use for the stochastic evaluation of the trace.                                                  |
+                | `#!python num_disorder`:*`#!python int`*    | Number of different disorder realisations.                                                                                   |
+                | `#!python temperature`:*`#!python float`*   | Temperature at which the response is calculated, as $k_B \cdot T$ in the same energy unit used elsewhere.                    |
+
     :   !!! declaration-function "<span id="calculation-custom_two_local">*function*`#!python custom_two_local(stream_, positions_)`</span>"
 
 
@@ -1143,6 +1190,7 @@ The KITE package for pre-processing is split up in various subclasses and contai
 [calculation-custom_one]: #calculation-custom_one
 [calculation-custom_one_local]: #calculation-custom_one_local
 [calculation-custom_two]: #calculation-custom_two
+[calculation-conductivity_optical_custom]: #calculation-conductivity_optical_custom
 [calculation-custom_two_local]: #calculation-custom_two_local
 [calculation-custom_singleshot_two]: #calculation-custom_singleshot_two
 

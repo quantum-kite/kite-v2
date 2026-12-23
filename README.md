@@ -6,6 +6,9 @@ KITE v1.1 (this version) is shipped with the following capabilities:
 
 * Quantum Transport: longitudinal and transverse DC conductivities at zero and finite temperature;
 * Optical Properties: AC longitudinal conductivity;
+* Optical Properties: AC response of a user-defined operator to a field along a chosen
+  direction, which gives the optical spin Hall conductivity when the operator is a spin
+  current;
 * Optical Properties: nonlinear optical susceptibility;
 * Unitary time evolution: Gaussian wave-packet propagation (diffusion);
 * Electronic Structure: high-resolution density of states (DoS);

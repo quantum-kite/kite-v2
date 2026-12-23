@@ -25,8 +25,16 @@
 #include "../macros.hpp"
 
 template <typename T, unsigned DIM>
-conductivity_optical<T, DIM>::conductivity_optical(system_info<T, DIM>& info, shell_input & vari){
+conductivity_optical<T, DIM>::conductivity_optical(system_info<T, DIM>& info, shell_input & vari, bool custom_source){
     name = info.filename;
+
+    // Set before is_required(), which consults it to decide which group to probe.
+    customSource = custom_source;
+
+    // Only the built-in branch reads this, from the file. Initialised so the
+    // member is never indeterminate in the custom-sourced instance, which
+    // identifies its operators by name rather than by a direction code.
+    direction = -1;
 
 	// Functions to calculate. They will require the objects present in
     // the configuration file
@@ -64,7 +72,15 @@ conductivity_optical<T, DIM>::conductivity_optical(system_info<T, DIM>& info, sh
 template <typename T, unsigned DIM>
 void conductivity_optical<T, DIM>::printOpt(){
   double scale = systemInfo.energy_scale;
-  std::cout << "The optical conductivity will be calculated with these parameters: (eV, Kelvin)\n"
+  // Both instances can run in one pass, so the banner has to say which is which.
+  // Its own statement: the lines below are adjacent string literals that
+  // concatenate onto the first one, and a ternary cannot sit in that chain.
+  std::cout << (customSource
+                 ? "The optical conductivity from the custom operator will be "
+                   "calculated with these parameters: (eV, Kelvin)\n"
+                 : "The optical conductivity will be calculated with these "
+                   "parameters: (eV, Kelvin)\n");
+  std::cout <<
     "   Temperature: "            << temperature*scale  << ((default_temperature)?  " (default)":"") << "\n"
     "   Broadening: "             << scat*scale         << ((default_scat)?         " (default)":"") << "\n"
     "   Fermi energy: "           << e_fermi*scale      << ((default_efermi)?       " (default)":"") << "\n"
@@ -121,7 +137,9 @@ void conductivity_optical<T, DIM>::set_default_parameters(){
     default_maxfreqs = true;
     default_Nfreqs = true;
 
-    filename  = "optcond.dat";      // Filename to save final result
+    // The custom-sourced instance writes its own file: both instances can be
+    // present in one run, and they would otherwise overwrite each other.
+    filename  = customSource ? "custom_optical.dat" : "optcond.dat";
     default_filename = true;
 
     lim = 0.99;
@@ -141,10 +159,16 @@ bool conductivity_optical<T, DIM>::is_required(){
 
     H5::H5File file = H5::H5File(name.c_str(), H5F_ACC_RDONLY);
 
-    std::string dirName = "/Calculation/conductivity_optical/";
+    // The custom pairing is declared by a group of its own. Probing it rather
+    // than the moment datasets matters: CustomOne and CustomTwo are also written
+    // by a plain custom_one/custom_two request, which this reader must not claim.
+    std::string dirName = customSource ? "/Calculation/CustomOptical/"
+                                       : "/Calculation/conductivity_optical/";
+    std::string probe = customSource ? "NumPoints" : "NumMoments";
     bool result = false;
     try{
-        get_hdf5(&NumMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
+        int unused;
+        get_hdf5(&unused, &file, (char*)(dirName+probe).c_str(), 1);
         result = true;
     } catch(H5::Exception& e){}
 
@@ -170,14 +194,42 @@ bool conductivity_optical<T, DIM>::fetch_parameters(){
   }
   
 	debug_message("Fetching direction.\n");
-  // Fetch the direction of the conductivity and convert it to a string
-  std::string dirName = "/Calculation/conductivity_optical/";
-  get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str(), 1);									
-  std::string dirString = num2str2(direction);
+  // Where the two moment objects live, and what they are called there.
+  //
+  // A note for anyone checking this against the published equations: the names
+  // Gamma and Lambda are swapped between the paper and this code. The paper's
+  // Gamma is the Chebyshev moment tensor -- both of these datasets -- while the
+  // paper's Lambda is the Green's-function coefficient built on the fly below
+  // as DeltaMatrix/greenAscat, and is never stored. So `Lambda` here is the
+  // paper's rank-one Gamma_n^{ab}. Mapping the paper's Lambda onto this
+  // variable builds the wrong contraction, and nothing downstream complains.
+  std::string dirName, gammaName, lambdaName;
+  if(customSource){
+    // Assembled in Python from the two custom-operator traces. The optical
+    // parameters live in their own group; the moments stay where KITEx, which
+    // is unmodified, already wrote them.
+    dirName    = "/Calculation/CustomOptical/";
+    gammaName  = "/Calculation/CustomTwo/Gamma";
+    lambdaName = "/Calculation/CustomOne/Gamma";
+  } else {
+    dirName = "/Calculation/conductivity_optical/";
+    get_hdf5(&direction, &file, (char*)(dirName+"Direction").c_str(), 1);
+    std::string dirString = num2str2(direction);
+    gammaName  = dirName + "Gamma" + dirString;
+    lambdaName = dirName + "Lambda" + dirString;
+  }
 
 	debug_message("Fetching NumMoments, Temperature and NumPoints.\n");
   // Fetch the number of Chebyshev Moments, temperature and number of points
-	get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);	
+  if(customSource){
+    // The moment count is a property of the vertex, not of the optical group:
+    // it is the caller's Vertex that fixes it, and both halves were checked
+    // against each other when the file was written.
+    get_hdf5(&MaxMoments, &file,
+             (char*)"/Calculation/CustomTwo/Vertex0/NumMoments", 1);
+  } else {
+    get_hdf5(&MaxMoments, &file, (char*)(dirName+"NumMoments").c_str(), 1);
+  }
 	get_hdf5(&temperature, &file, (char*)(dirName+"Temperature").c_str(), 1);	
 	get_hdf5(&NumPoints, &file, (char*)(dirName+"NumPoints").c_str(), 1);	
 
@@ -200,8 +252,16 @@ bool conductivity_optical<T, DIM>::fetch_parameters(){
   // Check whether the matrices we're going to retrieve are complex or not
   int complex = systemInfo.isComplex;
 
-  // Retrieve the Gamma Matrix
-  std::string MatrixName = dirName + "Gamma" + dirString;
+  // Retrieve the Gamma Matrix.
+  //
+  // The custom matrix is passed through untouched. This was measured, not read:
+  // on a Haldane in xy, where the matrix is strongly antisymmetric and the test
+  // therefore discriminates, the direct comparison sits at 5.6 times the
+  // stochastic floor while a plain transpose is off by 1449 times it. Both
+  // matrices are exactly Hermitian, so an adjoint here would be a no-op. A
+  // transpose would not: it reverses the sign of the Hall response and produces
+  // a perfectly normal-looking curve.
+  std::string MatrixName = gammaName;
   bool possibleGamma = false;
   try{
 		debug_message("Filling the Gamma matrix.\n");
@@ -226,7 +286,7 @@ bool conductivity_optical<T, DIM>::fetch_parameters(){
 
 
 
-  MatrixName = dirName + "Lambda" + dirString;
+  MatrixName = lambdaName;
   bool possibleLambda = false;
   try{
 		debug_message("Filling the Lambda matrix.\n");
@@ -331,8 +391,14 @@ void conductivity_optical<U, DIM>::override_parameters(){
 
     if(variables.CondOpt_Name != ""){
       debug_message("Overriding filename");
-      filename    = variables.CondOpt_Name;
-      default_filename = false;
+      // Not for the custom-sourced instance: -O shares one name between both,
+      // and taking it here would make the two overwrite each other. Giving the
+      // custom path its own flag is a user-facing decision, so it is left open
+      // rather than invented here.
+      if(!customSource){
+        filename    = variables.CondOpt_Name;
+        default_filename = false;
+      }
     }
 
   // It may happen that the user specified a number of polynomials that is

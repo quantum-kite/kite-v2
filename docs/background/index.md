@@ -9,7 +9,8 @@ KITE's latest release (version 1.1) contains the following functionalities:
 * Average density of states (DOS) and local DOS
 * $\mathbf{k}$-space spectral functions and ARPES response
 * Linear DC conductivity tensor (using the Kubo-Greenwood formula)
-* First and second-order optical (AC) conductivities
+* First and second-order optical (AC) conductivities, and the AC response of a
+  user-defined operator to a field along a chosen direction
 * Spin dynamics by time-evolution of gaussian wave-packets
 
 These calculations can now be applied to arbitrary two- and three-dimensional tight-binding models that have:

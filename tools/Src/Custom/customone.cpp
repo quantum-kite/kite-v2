@@ -68,6 +68,17 @@ bool customone<T, DIM>::is_required(){
         result = true;
     } catch(H5::Exception& e){}
 
+    // The optical pairing owns both custom slots when it is present: the Python
+    // side refuses to assemble it alongside a plain custom_one/custom_two
+    // request, so these moments are not a standalone request to report. Without
+    // this the same moments would be read twice and written out a second time
+    // under a different meaning.
+    try{
+        int claimed;
+        get_hdf5(&claimed, &file, (char*)"/Calculation/CustomOptical/NumPoints", 1);
+        result = false;
+    } catch(H5::Exception& e){}
+
     file.close();
     return result;
 }

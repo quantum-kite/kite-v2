@@ -59,6 +59,10 @@ void calculate(char *name, shell_input & variables){
   conductivity_dc<U, DIM>         condDC(info, variables);
   singleshot<U, DIM>              singleShot(info, variables);
   conductivity_optical<U, DIM>    condOpt(info, variables);
+  // Same reader, sourced from the custom-operator traces instead of the
+  // built-in pair. It does nothing unless /Calculation/CustomOptical/ is
+  // present, so a file without one behaves exactly as before.
+  conductivity_optical<U, DIM>    condOptCustom(info, variables, true);
   conductivity_nonlinear<U, DIM>  condOpt2(info, variables);
   customone<U, DIM>               customOne(info, variables);
   customonelocal<U, DIM>          customOneLocal(info, variables);
