@@ -90,7 +90,15 @@ ENTRY_POINTS = {
 NOT_ADVERTISED = {"__init__", "add_orbital_coupling", "add_orbital_index",
                   "localized_wave_packet",
                   # next version, so the capability lists must not name them
-                  "custom_two_local", "custom_singleshot_two"}
+                  "custom_two_local", "custom_singleshot_two",
+                  # half-built, and listing it would promise a capability that
+                  # does not finish: the Python side requests the two traces and
+                  # KITEx computes them, but no KITE-tools reader turns them into
+                  # a conductivity yet, so a user who asked for it would get
+                  # moments in the HDF5 and no output file. Move it to
+                  # ENTRY_POINTS, and name it in both capability lists, in the
+                  # same change that lands the reader.
+                  "conductivity_optical_custom"}
 
 
 def test_the_capability_lists_still_describe_every_entry_point():

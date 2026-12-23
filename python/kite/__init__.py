@@ -555,6 +555,59 @@ def _count_velocity_operators(operator_strings):
     return counts[0] if counts else 0
 
 
+_DIRECTIONS = {'x': 0, 'y': 1, 'z': 2}
+
+
+def _lambda_vertex_from(operators, coefs, beta):
+    """Build the diamagnetic vertex Lambda = dA/dk_beta from the measured vertex A.
+
+    The (Lambda + Gamma)/omega structure of the optical conductivity is not a
+    generic two-operator response. It exists because the perturbation is a vector
+    potential and the measured operator itself depends on it through the Peierls
+    substitution, which fixes Lambda uniquely once A and beta are given -- it is
+    not a second operator the caller gets to choose. Handing the choice to the
+    caller is what this helper exists to prevent: a Lambda that is not dA/dk_beta
+    does not give a small error, it gives a spurious i*(dLambda)/omega pole, and
+    omega is smallest exactly where an in-gap plateau is read.
+
+    In KITE's token grammar the derivative is a product rule on the velocity
+    tokens: a "v" token carries one direction index per commutator, so "vx" is
+    [H, x] and differentiating it with respect to k_beta gives "vx"+beta, the
+    double commutator [[H, x], beta]. A term carrying no velocity token does not
+    depend on the gauge field and differentiates to zero, so it is dropped: for
+    A = l0 (an Edelstein-type spin density) Lambda vanishes entirely, the 1/omega
+    stays, and the diamagnetic term is simply absent.
+
+    Terms with more than one velocity token need the full multi-term product rule
+    and are refused rather than guessed at.
+
+    Returns (operators, coefs) for the Lambda vertex, or (None, None) when every
+    term differentiates to zero.
+    """
+    lam_ops, lam_coefs = [], []
+    for coef, opstring in zip(coefs, operators):
+        tokens = opstring.split('.') if opstring else []
+        v_positions = [i for i, tok in enumerate(tokens) if tok.lower().startswith('v')]
+        if len(v_positions) > 1:
+            raise ValueError(
+                f"the term {opstring!r} carries {len(v_positions)} velocity tokens. "
+                "Building Lambda for such a term needs the multi-term product rule, "
+                "which is not implemented; it is refused rather than guessed at. "
+                "Use a measured operator whose terms carry at most one velocity token."
+            )
+        if not v_positions:
+            continue  # no gauge-field dependence: this term contributes nothing
+        i = v_positions[0]
+        tokens = list(tokens)
+        tokens[i] = tokens[i] + beta
+        lam_ops.append('.'.join(tokens))
+        lam_coefs.append(coef)
+
+    if not lam_ops:
+        return None, None
+    return lam_ops, lam_coefs
+
+
 class Calculation:
 
     @property
@@ -631,6 +684,11 @@ class Calculation:
         return self._custom_two
 
     @property
+    def get_custom_optical(self):
+        """Returns the requested custom-operator optical conductivity functions."""
+        return self._custom_optical
+
+    @property
     def get_custom_two_local(self):
         """Returns the local contributions to the trace with custom operators."""
         return self._custom_two_local
@@ -665,6 +723,7 @@ class Calculation:
         self._custom_two                     = []
         self._custom_two_local               = []
         self._custom_ss_two                  = []
+        self._custom_optical                 = []
 
         self._avail_dir_full = {'xx': 0, 'yy': 1, 'zz': 2, 'xy': 3, 'xz': 4, 'yx': 5, 'yz': 6, 'zx': 7, 'zy': 8}
         self._avail_dir_nonl = {'xxx': 0, 'xxy': 1, 'xxz': 2, 'xyx': 3, 'xyy': 4, 'xyz': 5, 'xzx': 6, 'xzy': 7,
@@ -1265,6 +1324,123 @@ class Calculation:
         _require_moment_count('custom_two', [stream_[0].moment, stream_[1].moment], KITE_MEMORY)
         self._custom_two.append({'rank' : len(stream_), 'num_moments': [stream_[0].moment, stream_[1].moment], 'num_random' : num_random_, 'num_disorder' : num_disorder_, 'operators' : operators, 'coefs' : coefs, 'temperature': temperature_, 'num_points' : num_points_, 'num_velocities': num_velocities})
 
+
+    def conductivity_optical_custom(self, vertex_a, direction, num_points, num_random,
+                                    num_disorder=1, temperature=0):
+        """Linear optical conductivity sigma(omega) with a custom measured operator.
+
+        Computes the frequency-dependent response of an arbitrary Hermitian operator
+        A to a vector potential along `direction`, i.e. the custom-operator analogue
+        of :meth:`conductivity_optical`. Post-process the output with KITE-tools.
+
+        What the caller chooses, and what they do not
+        ---------------------------------------------
+        You give A and beta. You do not give the second vertex and you do not give
+        the diamagnetic vertex, because neither is free:
+
+        * The perturbation is a vector potential, so the operator it couples to is
+          the velocity, and the second vertex is v_beta exactly. An operator that is
+          not a velocity has no field conjugate to it; the response to it is a
+          different object with no 1/omega and no diamagnetic term, and it is not
+          what this function computes.
+        * The diamagnetic vertex is Lambda = dA/dk_beta, fixed by A and beta
+          together. It is built here (see :func:`_lambda_vertex_from`). Supplying a
+          Lambda that is not that derivative does not give a small error: the two
+          terms are summed before being divided by (omega + i*eta), so a mismatch
+          appears as a spurious pole that grows as omega falls -- largest exactly
+          inside a gap, where an in-gap response is read.
+
+        Terms of A carrying no velocity token differentiate to zero. For A = l0 the
+        diamagnetic term is therefore absent altogether, which is correct and not an
+        omission.
+
+        Parameters
+        ----------
+        vertex_a : kite.custom.Vertex
+            The measured Hermitian operator A, e.g. the spin current
+            ``Vertex(M, [[0.5, "vx.l0"], [0.5, "l0.vx"]])``. Its ``moment`` sets the
+            number of Chebyshev moments for both expansions.
+        direction : str
+            The direction beta of the vector potential, one of ``"x"``, ``"y"``,
+            ``"z"``. The second vertex is v_beta.
+        num_points : int
+            Number of frequency points.
+        num_random : int
+            Number of random vectors for the stochastic trace.
+        num_disorder : int
+            Number of disorder realisations.
+        temperature : float
+            Temperature, in the same energy units as the Hamiltonian.
+        """
+        if direction not in _DIRECTIONS:
+            raise ValueError(
+                f"direction must be one of {sorted(_DIRECTIONS)}, got {direction!r}")
+        if not getattr(vertex_a, 'stream', None):
+            raise ValueError("The measured vertex A cannot be empty.")
+
+        # This calculation occupies the single custom_one and custom_two request
+        # slots, because it is assembled from them. Refuse here, with the reason,
+        # rather than let one silently overwrite the other at export.
+        if self._custom_one or self._custom_two:
+            raise SystemExit(
+                "conductivity_optical_custom is assembled from a rank-one and a "
+                "rank-two custom request, so it occupies both slots and cannot be "
+                "combined with custom_one or custom_two in the same run. Use a "
+                "separate configuration file for those.")
+        if self._custom_optical:
+            raise SystemExit(
+                "Only a single function request of each type is currently allowed. "
+                "Please use another configuration file for the same functionality.")
+
+        coefs_a, operators_a = [], []
+        for operator_sequence in vertex_a.stream:
+            if not isinstance(operator_sequence, list):
+                raise TypeError("The operator sequence must be a list")
+            if not isinstance(operator_sequence[0], numbers.Number):
+                raise ValueError("The first element must be a numeric type")
+            coefs_a.append(operator_sequence[0])
+            operators_a.append(operator_sequence[1])
+
+        operators_b, coefs_b = ['v' + direction], [1.0]
+
+        n_a = _count_velocity_operators(operators_a)
+        n_gamma = n_a + _count_velocity_operators(operators_b)
+
+        lam_ops, lam_coefs = _lambda_vertex_from(operators_a, coefs_a, direction)
+        if lam_ops is not None:
+            n_lambda = _count_velocity_operators(lam_ops)
+            # The two objects are summed before the division by omega, so they must
+            # carry the same power of i or the sum is meaningless -- there is no
+            # component extraction afterwards that repairs a mismatch. This holds
+            # identically for a Lambda built by the product rule (n_lambda = n_a + 1
+            # = n_gamma); the assertion is here because nothing downstream would
+            # notice if a future change broke it.
+            if n_lambda != n_gamma:
+                raise ValueError(
+                    f"the diamagnetic vertex carries {n_lambda} velocity operators "
+                    f"and the vertex pair carries {n_gamma}. They are summed before "
+                    "the division by the frequency, so they must agree.")
+
+        _require_moment_count('conductivity_optical_custom',
+                              [vertex_a.moment, vertex_a.moment], KITE_MEMORY)
+
+        if lam_ops is not None:
+            self._custom_one.append({
+                'num_moments': vertex_a.moment, 'num_random': num_random,
+                'num_disorder': num_disorder, 'operators': lam_ops,
+                'coefs': lam_coefs, 'num_velocities': n_lambda})
+
+        self._custom_two.append({
+            'rank': 2, 'num_moments': [vertex_a.moment, vertex_a.moment],
+            'num_random': num_random, 'num_disorder': num_disorder,
+            'operators': [operators_a, operators_b], 'coefs': [coefs_a, coefs_b],
+            'temperature': temperature, 'num_points': num_points,
+            'num_velocities': n_gamma})
+
+        self._custom_optical.append({
+            'direction': _DIRECTIONS[direction], 'num_points': num_points,
+            'temperature': temperature, 'num_velocities': n_gamma,
+            'has_lambda': int(lam_ops is not None)})
 
     def custom_two_local(self, stream_, positions_):
         """Calculate the rank two (Tr[Tn Ja Tm Jb]) custom operator trace
@@ -2762,6 +2938,34 @@ def config_system(lattice, config, calculation, modification=None, **kwargs):
         for label, operator in calculation._custom_operator_collection.items():
             grpc_op.create_dataset(label, data = np.asarray(operator).astype(config.type))
 
+
+    if calculation.get_custom_optical:
+        # The moments themselves live in CustomOne (the diamagnetic Lambda) and
+        # CustomTwo (the paramagnetic Gamma), written by the blocks above: KITEx
+        # already knows how to compute both and is not modified for this
+        # calculation. This group carries only what the frequency-domain
+        # reconstruction needs, and -- the point of writing it at all -- declares
+        # that those two payloads belong to it. Without this group the file is an
+        # ordinary custom_one/custom_two request and every reader behaves as before;
+        # with it, KITE-tools reads CustomOne/Gamma as Lambda and reconstructs
+        # sigma(omega) instead of a DC sweep. The coupling is in the file, not
+        # implied by a convention someone has to remember.
+        single_optical = calculation._custom_optical[0]
+        grpc_p = grpc.create_group('CustomOptical')
+        grpc_p.create_dataset('NumPoints', data=np.asarray(single_optical['num_points']),
+                              dtype=np.int32)
+        grpc_p.create_dataset('Temperature',
+                              data=np.asarray(single_optical['temperature']) / config.energy_scale,
+                              dtype=np.float64)
+        grpc_p.create_dataset('Direction', data=np.asarray(single_optical['direction']),
+                              dtype=np.int32)
+        grpc_p.create_dataset('NumVelocities', data=np.asarray(single_optical['num_velocities']),
+                              dtype=np.int32)
+        # 0 when every term of A differentiates to zero (an Edelstein-type vertex):
+        # the diamagnetic term is genuinely absent, not missing, and the reader must
+        # be able to tell those apart.
+        grpc_p.create_dataset('HasLambda', data=np.asarray(single_optical['has_lambda']),
+                              dtype=np.int32)
 
     if calculation.get_custom_two_local:
         grpc_p = grpc.create_group('CustomTwoLocal')
